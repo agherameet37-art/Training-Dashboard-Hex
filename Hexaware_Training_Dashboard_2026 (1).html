@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hexaware Training Dashboard 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#F0F5FF;--surface:#fff;--surface2:#F7F9FF;--border:#E2E8F8;
+  --blue:#1A56DB;--blue2:#1648C4;--blue-lt:#EBF2FF;--blue-mid:#C7D7FC;
+  --teal:#0891B2;--teal-lt:#ECFEFF;
+  --green:#059669;--green-lt:#ECFDF5;
+  --amber:#D97706;--amber-lt:#FFFBEB;
+  --red:#DC2626;--red-lt:#FEF2F2;
+  --violet:#7C3AED;--violet-lt:#F5F3FF;
+  --indigo:#4F46E5;--indigo-lt:#EEF2FF;
+  --text:#0F172A;--text2:#475569;--text3:#94A3B8;--text4:#CBD5E1;
+  --grad:linear-gradient(135deg,#1A56DB,#6366F1);
+  --shadow:0 2px 12px rgba(26,86,219,0.07);
+  --shadow-md:0 6px 24px rgba(26,86,219,0.12);
+  --r:14px;--r-sm:9px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:13px;}
+
+/* TOPBAR */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);height:62px;padding:0 2rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(26,86,219,0.06);}
+.tb-left{display:flex;align-items:center;gap:1rem;}
+.tb-logo{width:38px;height:38px;background:var(--grad);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:#fff;font-weight:800;box-shadow:0 2px 8px rgba(26,86,219,0.3);}
+.tb-title{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:800;color:var(--text);}
+.tb-sub{font-size:0.7rem;color:var(--text3);font-weight:500;margin-top:1px;}
+.tb-right{display:flex;align-items:center;gap:0.75rem;}
+.tb-badge{background:var(--green-lt);border:1px solid #A7F3D0;border-radius:999px;padding:0.28rem 0.85rem;font-size:0.68rem;font-weight:700;color:var(--green);display:flex;align-items:center;gap:0.35rem;}
+.tb-date{font-size:0.72rem;color:var(--text2);font-weight:600;}
+.btn-pdf{display:flex;align-items:center;gap:0.4rem;background:var(--grad);border:none;border-radius:999px;padding:0.38rem 1rem;font-size:0.72rem;font-weight:800;color:#fff;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;box-shadow:0 2px 10px rgba(26,86,219,0.35);transition:all 0.2s;}
+.btn-pdf:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(26,86,219,0.45);}
+
+/* LAYOUT */
+.layout{display:flex;}
+.sidebar{width:230px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);min-height:calc(100vh - 62px);padding:1rem 0.75rem;position:sticky;top:62px;height:calc(100vh - 62px);overflow-y:auto;}
+.main{flex:1;padding:1.5rem;overflow-x:hidden;}
+
+/* SIDEBAR */
+.sb-sec{font-size:0.6rem;font-weight:800;letter-spacing:0.15em;text-transform:uppercase;color:var(--text3);padding:0 0.5rem;margin:0.75rem 0 0.35rem;}
+.sb-divider{height:1px;background:var(--border);margin:0.65rem 0;}
+.fc{display:flex;align-items:center;gap:0.5rem;padding:0.45rem 0.65rem;border-radius:var(--r-sm);cursor:pointer;transition:all 0.15s;font-size:0.75rem;font-weight:600;color:var(--text2);margin-bottom:0.15rem;border:1.5px solid transparent;user-select:none;}
+.fc:hover{background:var(--blue-lt);color:var(--blue);}
+.fc.active{background:var(--blue-lt);color:var(--blue2);border-color:rgba(26,86,219,0.18);}
+.fc-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.fc-count{margin-left:auto;font-size:0.62rem;color:var(--text3);font-weight:700;}
+.search-input{width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;padding:0.5rem 0.75rem;font-size:0.75rem;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;outline:none;transition:all 0.2s;margin-bottom:0.4rem;}
+.search-input:focus{border-color:var(--blue);}
+.search-input::placeholder{color:var(--text4);}
+.filter-list{max-height:160px;overflow-y:auto;}
+.btn-clear-all{width:100%;background:transparent;border:1.5px solid var(--border);border-radius:8px;padding:0.5rem;font-size:0.73rem;font-weight:700;color:var(--text2);cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;transition:all 0.15s;margin-top:0.5rem;}
+.btn-clear-all:hover{border-color:var(--red);color:var(--red);}
+.active-filters-bar{display:none;background:var(--blue-lt);border-bottom:1px solid var(--blue-mid);padding:0.5rem 1.5rem;display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;font-size:0.72rem;}
+.active-filters-bar.has-filters{display:flex;}
+.af-pill{background:#fff;border:1.5px solid var(--blue-mid);border-radius:999px;padding:0.18rem 0.65rem;font-weight:700;color:var(--blue2);display:flex;align-items:center;gap:0.3rem;cursor:pointer;}
+.af-pill:hover{border-color:var(--red);color:var(--red);}
+
+/* KPI CARDS */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:1rem;margin-bottom:1.5rem;}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem;box-shadow:var(--shadow);transition:all 0.2s;position:relative;overflow:hidden;}
+.kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);}
+.kpi::after{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;border-radius:50%;opacity:0.07;}
+.kpi.blue::after{background:var(--blue);}
+.kpi.green::after{background:var(--green);}
+.kpi.violet::after{background:var(--violet);}
+.kpi.teal::after{background:var(--teal);}
+.kpi.amber::after{background:var(--amber);}
+.kpi-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1rem;margin-bottom:0.85rem;}
+.kpi.blue .kpi-icon{background:var(--blue-lt);}
+.kpi.green .kpi-icon{background:var(--green-lt);}
+.kpi.violet .kpi-icon{background:var(--violet-lt);}
+.kpi.teal .kpi-icon{background:var(--teal-lt);}
+.kpi.amber .kpi-icon{background:var(--amber-lt);}
+.kpi-val{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;letter-spacing:-0.03em;line-height:1;margin-bottom:0.2rem;}
+.kpi.blue .kpi-val{color:var(--blue);}
+.kpi.green .kpi-val{color:var(--green);}
+.kpi.violet .kpi-val{color:var(--violet);}
+.kpi.teal .kpi-val{color:var(--teal);}
+.kpi.amber .kpi-val{color:var(--amber);}
+.kpi-lbl{font-size:0.68rem;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:0.05em;}
+.kpi-sub{font-size:0.62rem;color:var(--text3);margin-top:0.2rem;}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.35rem;box-shadow:var(--shadow);margin-bottom:1.1rem;}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.1rem;}
+.card-title{font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:800;color:var(--text);}
+.card-sub{font-size:0.68rem;color:var(--text3);margin-top:0.15rem;font-weight:500;}
+.card-badge{font-size:0.62rem;font-weight:700;padding:0.22rem 0.65rem;border-radius:999px;background:var(--blue-lt);color:var(--blue2);}
+
+/* CHARTS */
+.charts-2{display:grid;grid-template-columns:1.5fr 1fr;gap:1.1rem;margin-bottom:1.1rem;}
+.charts-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.1rem;margin-bottom:1.1rem;}
+
+/* BAR CHART */
+.bar-wrap{display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:0.75rem;}
+.bar-col{display:flex;flex-direction:column;align-items:center;flex:1;}
+.bar-fill{width:100%;border-radius:4px 4px 0 0;min-height:3px;transition:all 0.5s cubic-bezier(.16,1,.3,1);cursor:pointer;position:relative;}
+.bar-fill:hover{filter:brightness(1.08);}
+.bar-tip{position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:var(--text);color:#fff;font-size:0.58rem;font-weight:700;padding:2px 5px;border-radius:4px;white-space:nowrap;opacity:0;transition:opacity 0.15s;pointer-events:none;}
+.bar-fill:hover .bar-tip{opacity:1;}
+.bar-lbl{font-size:0.6rem;color:var(--text3);margin-top:4px;font-weight:600;text-align:center;width:100%;}
+
+/* H-BARS */
+.hb-wrap{display:flex;flex-direction:column;gap:0.55rem;}
+.hb-row{display:flex;align-items:center;gap:0.65rem;}
+.hb-lbl{font-size:0.7rem;color:var(--text2);font-weight:600;flex-shrink:0;}
+.hb-lbl-w{width:100px;text-align:right;}
+.hb-lbl-lw{width:120px;}
+.hb-track{flex:1;height:8px;background:var(--bg);border-radius:999px;overflow:hidden;border:1px solid var(--border);}
+.hb-fill{height:100%;border-radius:999px;transition:width 0.6s cubic-bezier(.16,1,.3,1);}
+.hb-val{font-size:0.68rem;font-weight:700;color:var(--text2);width:36px;text-align:right;flex-shrink:0;}
+
+/* DONUT CARDS */
+.region-cards{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;}
+.rc{border-radius:12px;padding:1rem;border:1px solid var(--border);}
+.rc.india{background:linear-gradient(135deg,#EBF2FF,#EEF2FF);}
+.rc.americas{background:linear-gradient(135deg,#ECFDF5,#E0F7FF);}
+.rc-flag{font-size:1.6rem;margin-bottom:0.35rem;}
+.rc-name{font-size:0.82rem;font-weight:800;color:var(--text);margin-bottom:0.5rem;}
+.rc-row{display:flex;justify-content:space-between;margin-bottom:0.2rem;}
+.rc-key{font-size:0.65rem;color:var(--text2);font-weight:600;}
+.rc-val{font-size:0.72rem;font-weight:800;color:var(--text);}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;padding:0.18rem 0.6rem;border-radius:999px;font-size:0.63rem;font-weight:700;white-space:nowrap;}
+.b-blue{background:var(--blue-lt);color:var(--blue);}
+.b-green{background:var(--green-lt);color:var(--green);}
+.b-amber{background:var(--amber-lt);color:var(--amber);}
+.b-red{background:var(--red-lt);color:var(--red);}
+.b-teal{background:var(--teal-lt);color:var(--teal);}
+.b-violet{background:var(--violet-lt);color:var(--violet);}
+.b-indigo{background:var(--indigo-lt);color:var(--indigo);}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border);max-height:360px;overflow-y:auto;}
+table{width:100%;border-collapse:collapse;font-size:0.76rem;}
+thead tr{background:var(--surface2);position:sticky;top:0;z-index:1;}
+th{padding:0.6rem 0.85rem;text-align:left;font-size:0.6rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);border-bottom:2px solid var(--border);white-space:nowrap;}
+td{padding:0.6rem 0.85rem;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tbody tr{transition:background 0.12s;}
+tbody tr:hover td{background:#FAFBFF;}
+.tbl-actions{display:flex;align-items:center;justify-content:space-between;padding:0.5rem 0 0.75rem;}
+.tbl-search{background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;padding:0.5rem 0.85rem;font-size:0.78rem;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:220px;transition:all 0.2s;}
+.tbl-search:focus{border-color:var(--blue);}
+.tbl-search::placeholder{color:var(--text3);}
+.tbl-count{font-size:0.72rem;color:var(--text2);font-weight:600;}
+
+/* BTNS */
+.btn{display:inline-flex;align-items:center;gap:0.4rem;border-radius:var(--r-sm);padding:0.55rem 1rem;font-size:0.76rem;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;transition:all 0.15s;border:1.5px solid transparent;}
+.btn-primary{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 2px 8px rgba(26,86,219,0.3);}
+.btn-primary:hover{transform:translateY(-1px);}
+.btn-green2{background:var(--green-lt);border-color:#A7F3D0;color:var(--green);}
+.btn-green2:hover{background:#D1FAE5;}
+.btn-amber2{background:var(--amber-lt);border-color:#FDE68A;color:var(--amber);}
+.btn-amber2:hover{background:#FEF3C7;}
+
+/* SKILL PILLS */
+.skill-cloud{display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:0.75rem;}
+.skill-pill{border-radius:999px;padding:0.28rem 0.75rem;font-size:0.68rem;font-weight:700;cursor:pointer;transition:all 0.15s;border:1.5px solid transparent;}
+.skill-pill:hover{transform:scale(1.05);}
+.skill-pill.sp-active{border-color:var(--blue2);}
+
+/* DETAIL PANEL */
+.detail-panel{background:var(--surface);border-radius:var(--r);margin-bottom:1.1rem;display:none;overflow:hidden;box-shadow:var(--shadow-md);border:1px solid var(--border);animation:dpIn 0.3s cubic-bezier(.16,1,.3,1);}
+.detail-panel.visible{display:block;}
+@keyframes dpIn{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+.dp-hero{background:var(--grad);padding:1.35rem 1.75rem;position:relative;overflow:hidden;}
+.dp-hero::before{content:'';position:absolute;top:-40px;right:-40px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,0.06);}
+.dp-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;position:relative;z-index:1;}
+.dp-hero-title{font-family:'Syne',sans-serif;font-size:1rem;font-weight:800;color:#fff;line-height:1.3;margin-bottom:0.35rem;}
+.dp-hero-tags{display:flex;gap:0.35rem;flex-wrap:wrap;margin-top:0.4rem;}
+.dp-tag{background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.25);border-radius:999px;padding:0.15rem 0.6rem;font-size:0.62rem;font-weight:700;}
+.dp-actions{display:flex;gap:0.5rem;flex-shrink:0;}
+.dp-btn-xl{background:rgba(255,255,255,0.15);border:1.5px solid rgba(255,255,255,0.3);border-radius:9px;padding:0.45rem 0.9rem;font-size:0.72rem;font-weight:700;color:#fff;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;transition:all 0.15s;display:flex;align-items:center;gap:0.35rem;}
+.dp-btn-xl:hover{background:rgba(255,255,255,0.25);}
+.dp-btn-wh{background:#fff;border:none;border-radius:9px;padding:0.45rem 0.9rem;font-size:0.72rem;font-weight:700;color:var(--blue);cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,0.12);transition:all 0.15s;display:flex;align-items:center;gap:0.35rem;}
+.dp-btn-wh:hover{transform:translateY(-1px);}
+.dp-btn-close{background:rgba(255,255,255,0.12);border:1.5px solid rgba(255,255,255,0.2);color:#fff;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:0.95rem;display:flex;align-items:center;justify-content:center;transition:all 0.15s;flex-shrink:0;}
+.dp-btn-close:hover{background:rgba(255,255,255,0.25);}
+.dp-kpi-strip{display:grid;grid-template-columns:repeat(5,1fr);margin-top:1.1rem;position:relative;z-index:1;border-radius:10px;overflow:hidden;background:rgba(255,255,255,0.08);}
+.dp-kpi-cell{padding:0.8rem 0.65rem;text-align:center;border-right:1px solid rgba(255,255,255,0.1);}
+.dp-kpi-cell:last-child{border-right:none;}
+.dp-kpi-num{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;color:#fff;letter-spacing:-0.02em;line-height:1;}
+.dp-kpi-lbl{font-size:0.55rem;color:rgba(255,255,255,0.65);font-weight:700;margin-top:0.25rem;text-transform:uppercase;letter-spacing:0.06em;}
+.dp-body{padding:1.1rem 1.5rem 1.35rem;}
+.dp-sec-lbl{font-size:0.6rem;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3);margin-bottom:0.75rem;display:flex;align-items:center;gap:0.5rem;}
+.dp-sec-lbl::after{content:'';flex:1;height:1px;background:var(--border);}
+.dp-info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0.65rem;margin-bottom:1rem;}
+.dp-info-cell{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.75rem;}
+.dp-info-key{font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text3);margin-bottom:0.25rem;}
+.dp-info-val{font-size:0.8rem;font-weight:700;color:var(--text);}
+
+/* TOAST */
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--surface);border-radius:12px;padding:0.85rem 1.25rem;font-size:0.8rem;font-weight:700;z-index:9999;display:flex;align-items:center;gap:0.5rem;transform:translateY(80px);opacity:0;transition:all 0.3s cubic-bezier(.16,1,.3,1);box-shadow:var(--shadow-md);border:1.5px solid var(--border);}
+.toast.show{transform:translateY(0);opacity:1;}
+
+/* PDF modal */
+.pdf-overlay{position:fixed;inset:0;background:rgba(15,23,42,0.5);z-index:500;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.pdf-overlay.open{display:flex;}
+.pdf-box{background:var(--surface);border-radius:18px;padding:1.75rem;width:460px;box-shadow:0 24px 80px rgba(26,86,219,0.18);animation:dpIn 0.3s cubic-bezier(.16,1,.3,1);}
+.pmb-title{font-family:'Syne',sans-serif;font-size:1rem;font-weight:800;color:var(--text);margin-bottom:0.2rem;}
+.pmb-sub{font-size:0.75rem;color:var(--text2);margin-bottom:1.25rem;}
+.pmb-sec-title{font-size:0.62rem;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:0.5rem;}
+.pmb-chk{display:flex;align-items:center;gap:0.5rem;padding:0.38rem 0.6rem;border-radius:8px;cursor:pointer;transition:background 0.12s;font-size:0.78rem;font-weight:600;color:var(--text2);}
+.pmb-chk:hover{background:var(--surface2);}
+.pmb-chk input{accent-color:var(--blue);width:14px;height:14px;cursor:pointer;}
+.pmb-footer{display:flex;gap:0.65rem;margin-top:1.35rem;}
+.pmb-cancel{flex:1;background:transparent;border:1.5px solid var(--border);border-radius:9px;padding:0.65rem;font-size:0.8rem;font-weight:700;color:var(--text2);cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;transition:all 0.15s;}
+.pmb-cancel:hover{border-color:var(--red);color:var(--red);}
+.pmb-export{flex:2;background:var(--grad);border:none;border-radius:9px;padding:0.65rem;font-size:0.8rem;font-weight:800;color:#fff;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;box-shadow:0 3px 12px rgba(26,86,219,0.35);transition:all 0.15s;}
+.pmb-export:hover{transform:translateY(-1px);}
+
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+@media print{.topbar,.sidebar,.pdf-overlay,.toast,.btn-pdf{display:none!important;}.layout{display:block;}.main{padding:0.5rem;}}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="tb-left">
+    <div class="tb-logo">H</div>
+    <div>
+      <div class="tb-title">Hexaware Training Dashboard 2026</div>
+      <div class="tb-sub">ILT Session Report · 146 Training Programs</div>
+    </div>
+  </div>
+  <div class="tb-right">
+    <div class="tb-badge">● <span id="recCount">146</span> Records</div>
+    <div class="tb-date" id="liveDate"></div>
+    <button class="btn-pdf" onclick="openPDF()">📄 Export PDF</button>
+  </div>
+</div>
+
+<!-- DEFAULT FILTER NOTICE -->
+<div id="defaultNotice" style="background:#FFFBEB;border-bottom:1px solid #FDE68A;padding:0.45rem 1.5rem;font-size:0.72rem;font-weight:600;color:#92400E;display:flex;align-items:center;gap:0.75rem;">
+  <span>📊 Showing Excel pivot view:</span>
+  <span style="background:#fff;border:1px solid #FDE68A;border-radius:999px;padding:0.15rem 0.6rem;">Training Status = Completed</span>
+  <span style="background:#fff;border:1px solid #FDE68A;border-radius:999px;padding:0.15rem 0.6rem;">Region = Asia/Sri Lanka</span>
+  <span style="cursor:pointer;color:#1A56DB;text-decoration:underline;margin-left:auto;" onclick="clearAll()">Show All 146 Records</span>
+</div>
+<!-- ACTIVE FILTER BAR -->
+<div class="active-filters-bar" id="afBar" style="display:none;">
+  <span style="font-weight:700;color:var(--blue2);font-size:0.72rem;">Active:</span>
+  <div id="afPills" style="display:flex;gap:0.4rem;flex-wrap:wrap;"></div>
+  <span onclick="clearAll()" style="cursor:pointer;font-size:0.7rem;font-weight:700;color:var(--red);padding:0.18rem 0.6rem;background:var(--red-lt);border-radius:999px;border:1px solid #FCA5A5;">Clear All</span>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sb-sec">Category</div>
+    <div id="catFilters"></div>
+    <div class="sb-divider"></div>
+    <div class="sb-sec">Month</div>
+    <div id="monthFilters"></div>
+    <div class="sb-divider"></div>
+    <div class="sb-sec">Delivery Method</div>
+    <div id="delivFilters"></div>
+    <div class="sb-divider"></div>
+    <div class="sb-sec">Complexity</div>
+    <div id="compFilters"></div>
+    <div class="sb-divider"></div>
+    <div class="sb-sec">Region</div>
+    <div id="regionFilters"></div>
+    <div class="sb-divider"></div>
+    <div class="sb-sec">Status</div>
+    <div id="statusFilters"></div>
+    <div class="sb-divider"></div>
+    <div class="sb-sec">Training Name</div>
+    <input type="text" class="search-input" id="titleSearch" placeholder="Search training..." oninput="buildTitleList(this.value)">
+    <div class="filter-list" id="titleFilters"></div>
+    <button class="btn-clear-all" onclick="clearAll()">✕ Clear All Filters</button>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- KPIs -->
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <!-- DETAIL PANEL -->
+    <div class="detail-panel" id="detailPanel">
+      <div class="dp-hero">
+        <div class="dp-hero-top">
+          <div>
+            <div class="dp-hero-title" id="dpTitle"></div>
+            <div class="dp-hero-tags" id="dpTags"></div>
+          </div>
+          <div class="dp-actions">
+            <button class="dp-btn-xl" onclick="exportDetailExcel()">📊 Excel</button>
+            <button class="dp-btn-wh" onclick="exportDetailPDF()">📄 PDF</button>
+            <button class="dp-btn-close" onclick="closeDetail()">✕</button>
+          </div>
+        </div>
+        <div class="dp-kpi-strip" id="dpStrip"></div>
+      </div>
+      <div class="dp-body">
+        <div class="dp-sec-lbl">Full Details</div>
+        <div class="dp-info-grid" id="dpInfo"></div>
+        <div class="dp-sec-lbl" style="margin-top:0.5rem;">All Sessions</div>
+        <div class="tbl-wrap"><table id="dpTable"></table></div>
+      </div>
+    </div>
+
+    <!-- ROW 1: Month bars + Region -->
+    <div class="charts-2">
+      <div class="card">
+        <div class="card-head">
+          <div><div class="card-title">📈 Monthly Training Trend</div><div class="card-sub">Registered vs Attended by month</div></div>
+          <div class="card-badge" id="monthBadge">Jan–Mar 2026</div>
+        </div>
+        <div id="monthChart"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">🌍 Region Breakdown</div><div class="card-sub">Asia/Sri Lanka vs Americas</div></div></div>
+        <div class="region-cards" id="regionCards"></div>
+      </div>
+    </div>
+
+    <!-- ROW 2: Category + Complexity + Delivery -->
+    <div class="charts-3">
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">📊 By Category</div><div class="card-sub">Attendance per category</div></div></div>
+        <div id="catChart"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">⚡ Complexity Split</div><div class="card-sub">Sessions by size</div></div></div>
+        <div id="compChart"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">🖥 Delivery Mode</div><div class="card-sub">ILT vs Virtual</div></div></div>
+        <div id="delivChart"></div>
+      </div>
+    </div>
+
+    <!-- ROW 3: Skills cloud + Status -->
+    <div class="charts-2">
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">🏷 Skills Coverage</div><div class="card-sub">Click to filter by skill</div></div></div>
+        <div class="skill-cloud" id="skillCloud"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">✅ Training Status</div><div class="card-sub">Approved vs Completed</div></div></div>
+        <div id="statusChart"></div>
+      </div>
+    </div>
+
+    <!-- ROW 4: Full table -->
+    <div class="card">
+      <div class="card-head">
+        <div><div class="card-title">📋 Training Records</div><div class="card-sub">Click any row for full details</div></div>
+        <div style="display:flex;gap:0.5rem;align-items:center;">
+          <span class="card-badge" id="tblBadge">All records</span>
+          <button class="btn btn-green2" onclick="exportExcel()">📊 Excel</button>
+          <button class="btn btn-amber2" onclick="exportPDFTable()">📄 PDF</button>
+        </div>
+      </div>
+      <div class="tbl-actions">
+        <input type="text" class="tbl-search" placeholder="🔍 Search..." oninput="searchTable(this.value)">
+        <span class="tbl-count" id="tblCount"></span>
+      </div>
+      <div class="tbl-wrap"><table id="mainTable"></table></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- PDF MODAL -->
+<div class="pdf-overlay" id="pdfOverlay">
+  <div class="pdf-box">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.2rem;">
+      <div class="pmb-title">📄 Export as PDF</div>
+      <button onclick="closePDF()" style="background:none;border:none;font-size:1rem;cursor:pointer;color:var(--text3);">✕</button>
+    </div>
+    <div class="pmb-sub">Exports your current filtered view.</div>
+    <div class="pmb-sec-title">Include</div>
+    <div class="pmb-chk"><input type="checkbox" id="chkKPIs" checked><label for="chkKPIs">KPI Summary Cards</label></div>
+    <div class="pmb-chk"><input type="checkbox" id="chkCharts" checked><label for="chkCharts">Charts</label></div>
+    <div class="pmb-chk"><input type="checkbox" id="chkTbl" checked><label for="chkTbl">Training Records Table</label></div>
+    <div class="pmb-sec-title" style="margin-top:1rem;">Orientation</div>
+    <div style="display:flex;gap:0.5rem;">
+      <label style="flex:1;display:flex;align-items:center;gap:0.4rem;padding:0.45rem 0.75rem;border:1.5px solid var(--blue);border-radius:9px;cursor:pointer;font-size:0.76rem;font-weight:700;color:var(--blue2);background:var(--blue-lt);">
+        <input type="radio" name="orient" value="landscape" checked style="accent-color:var(--blue)"> Landscape
+      </label>
+      <label style="flex:1;display:flex;align-items:center;gap:0.4rem;padding:0.45rem 0.75rem;border:1.5px solid var(--border);border-radius:9px;cursor:pointer;font-size:0.76rem;font-weight:600;color:var(--text2);">
+        <input type="radio" name="orient" value="portrait" style="accent-color:var(--blue)"> Portrait
+      </label>
+    </div>
+    <div class="pmb-footer">
+      <button class="pmb-cancel" onclick="closePDF()">Cancel</button>
+      <button class="pmb-export" onclick="doPrint()">🖨️ Print / Save as PDF</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════
+const ALL_DATA = [{"title":"Acceler 8 - Devops (Puppet tool) | Offline in Mumbai","deliveryMethod":"ILT","hours":6.0,"registered":1,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Devops","skill2":"Puppet","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"On hold","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"26-Feb-2026","endDate":"27-Feb-2026","vertical":"Global","month":"February","instructor":"Darole, Vallabh","sessionAtt":0,"location":"India","days":2.0,"eventNo":"ILT_AR_Feb_Devops Mumbai 2026","trainingId":"ILT_AR_Feb_Devops Mumbai 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"Acceler 8 - Generative AI using RAG","deliveryMethod":"ILT","hours":4.0,"registered":24,"attended":14,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"AI","skill2":"NA","skill3":"NA","certification":"NA","aweINR":6000.0,"aweUSD":65.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"28-Jan-2026","endDate":"29-Jan-2026","vertical":"Global","month":"January","instructor":"Janakkumar, Jani Naresh","sessionAtt":48,"location":"Ahmedabad","days":2.0,"eventNo":"VILT_AR_Jan_Generative AI using RAG Training Jan 2026 Ahmedabad_CLS1","trainingId":"VILT_AR_Jan_Generative AI using RAG Training Jan 2026 Ahmedabad_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Hexavarsity India"},{"title":"Acceler8 - Agentic AI | Offline in Ahmedabad","deliveryMethod":"ILT","hours":4.0,"registered":76,"attended":48,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"AI","skill2":"NA","skill3":"NA","certification":"NA","aweINR":4000.0,"aweUSD":44.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"11-Feb-2026","endDate":"12-Feb-2026","vertical":"Global","month":"February","instructor":"Janakkumar, Jani Naresh","sessionAtt":93,"location":"Ahmedabad","days":2.0,"eventNo":"ILT_AR_Feb_Agentic AI Ahmedabad 2026","trainingId":"ILT_AR_Feb_Agentic AI Ahmedabad 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Hexavarsity - ILT"},{"title":"Acceler8 - Agile Methodologies for Support Functions","deliveryMethod":"Virtual","hours":4.0,"registered":56,"attended":50,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Agile","skill2":"NA","skill3":"NA","certification":"NA","aweINR":4000.0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Support","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"29-Jan-2026","endDate":"30-Jan-2026","vertical":"NA","month":"January","instructor":"R Nair, Anjali","sessionAtt":100,"location":"Virtual","days":2.0,"eventNo":"","trainingId":"VILT_AR_Jan_AgileMethodologies for Support functions 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit Poojari"},{"title":"Acceler8 - AI Agents | Offline in Noida","deliveryMethod":"ILT","hours":6.0,"registered":29,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"AI","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"23-Mar-2026","endDate":"24-Mar-2026","vertical":"H&I","month":"March","instructor":"","sessionAtt":0,"location":"Noida","days":2.0,"eventNo":"ILT_AR_Mar_AI Agents Noida 2026","trainingId":"ILT_AR_Mar_AI Agents Noida 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Rakshit"},{"title":"Acceler8 - AI for Production Support Training | Online for Dehradun","deliveryMethod":"Virtual","hours":10.0,"registered":158,"attended":158,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Production Support","skill2":"AI","skill3":"NA","certification":"NA","aweINR":4000.0,"aweUSD":44.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"29-Jan-2026","endDate":"29-Jan-2026","vertical":"Global","month":"January","instructor":"Yelkar, Kshitij","sessionAtt":158,"location":"Dehradun","days":1.0,"eventNo":"VILT_AR_Jan_AI for Production Support Training Jan 2026 Dehradun","trainingId":"VILT_AR_Jan_AI for Production Support Training Jan 2026 Dehradun_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"Acceler8 - AI Product Owner","deliveryMethod":"ILT","hours":4.0,"registered":37,"attended":37,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Product Owner","skill2":"AI","skill3":"NA","certification":"NA","aweINR":4000.0,"aweUSD":44.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"20-Jan-2026","endDate":"21-Jan-2026","vertical":"Global","month":"January","instructor":"Yelkar, Kshitij","sessionAtt":74,"location":"Mumbai","days":2.0,"eventNo":"","trainingId":"ILT_AR_Jan_AI Product Owner Mumbai 2026_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit Poojari"},{"title":"Acceler8 - AI Scrum Master | Offline in Mumbai","deliveryMethod":"ILT","hours":6.0,"registered":58,"attended":28,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Scrum","skill2":"AI","skill3":"NA","certification":"NA","aweINR":6000.0,"aweUSD":65.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"17-Feb-2026","endDate":"18-Feb-2026","vertical":"Global","month":"February","instructor":"Yelkar, Kshitij","sessionAtt":52,"location":"Mumbai","days":2.0,"eventNo":"ILT_AR_Feb_AI Scrum Mumbai 2026","trainingId":"ILT_AR_Feb_AI Scrum Mumbai 2026_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"Acceler8 - Ansible - Playbooks, Variables, and Facts","deliveryMethod":"Virtual","hours":2.0,"registered":162,"attended":101,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Ansible","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"04-Mar-2026","endDate":"04-Mar-2026","vertical":"NA","month":"March","instructor":"Biswal, Rakesh","sessionAtt":101,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_ Ansible - Playbooks, Variables, and Facts 2026","trainingId":"Acceler8-Ansible - Playbooks, Variables, and Facts","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi Thangavel"},{"title":"Acceler8 - Ansible- Introduction to Acceler8-Ansible and Setup","deliveryMethod":"Virtual","hours":2.0,"registered":273,"attended":143,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Ansible","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"02-Mar-2026","endDate":"02-Mar-2026","vertical":"NA","month":"March","instructor":"Biswal, Rakesh","sessionAtt":143,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_ Ansible- Introduction to Acceler8-Ansible and Setup 2026","trainingId":"VILT_AR_Mar_ Ansible- Introduction to Acceler8-Ansible and Setup 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Ansible- Linux Automation and Troubleshooting","deliveryMethod":"Virtual","hours":2.0,"registered":0,"attended":0,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Ansible","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"10-Mar-2026","endDate":"10-Mar-2026","vertical":"H&I, DITO, M&C","month":"March","instructor":"Biswal, Rakesh","sessionAtt":0,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_ Ansible- Linux Automation and Troubleshooting 2026","trainingId":"VILT_AR_Mar_ Ansible- Linux Automation and Troubleshooting 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi Thangavel"},{"title":"Acceler8 - Ansible- Managing Files and Task Control","deliveryMethod":"Virtual","hours":2.0,"registered":181,"attended":112,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Ansible","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"05-Mar-2026","endDate":"05-Mar-2026","vertical":"NA","month":"March","instructor":"Biswal, Rakesh","sessionAtt":112,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_ Ansible- Managing Files and Task Control 2026","trainingId":"VILT_AR_Mar_ Ansible- Managing Files and Task Control 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Ansible- Roles and Project Structuring","deliveryMethod":"Virtual","hours":2.0,"registered":4,"attended":0,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Ansible","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"09-Mar-2026","endDate":"09-Mar-2026","vertical":"NA","month":"March","instructor":"Biswal, Rakesh","sessionAtt":0,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_ Ansible- Roles and Project Structuring 2026","trainingId":"VILT_AR_Mar_ Ansible- Roles and Project Structuring 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - AWS Agentic Core | Offline in Chennai","deliveryMethod":"ILT","hours":6.0,"registered":106,"attended":106,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"AWS","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"28-Jan-2026","endDate":"28-Jan-2026","vertical":"Global","month":"January","instructor":"Boblamohansah, Prabusah","sessionAtt":106,"location":"Chennai","days":1.0,"eventNo":"ILT_AR_Jan_AWS Agentic Core Chennai 2026","trainingId":"ILT_AR_Jan_AWS Agentic Core Chennai 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"Acceler8 - AWS AI Mastery: Foundations, Services & Generative AI Hands-On | Offline in Noida","deliveryMethod":"ILT","hours":6.0,"registered":48,"attended":28,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"AWS","skill2":"AI","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"12-Feb-2026","endDate":"13-Feb-2026","vertical":"Global","month":"February","instructor":"Gaurav Singh, external","sessionAtt":56,"location":"Noida","days":2.0,"eventNo":"ILT_AR_Feb_AWS AI Mastery: Foundations, Services & Generative AI Hands-On Noida 2026_CLS1","trainingId":"ILT_AR_Feb_AWS AI Mastery: Foundations, Services & Generative AI Hands-On Noida 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Rakshit"},{"title":"Acceler8 - Azure Backup | Online","deliveryMethod":"Virtual","hours":10.0,"registered":0,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Azure","skill2":"NA","skill3":"NA","certification":"NA","aweINR":4000.0,"aweUSD":44.0,"statusA":"Onhold","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"28-Jan-2026","endDate":"30-Jan-2026","vertical":"Global","month":"January","instructor":"","sessionAtt":0,"location":"India","days":3.0,"eventNo":"VILT_AR_Jan_Azure Backup Training Jan 2026","trainingId":"VILT_AR_Jan_Azure Backup Training Jan 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Rakshit"},{"title":"Acceler8 - Azure Containers | Offline in Noida","deliveryMethod":"ILT","hours":6.0,"registered":0,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Azure","skill2":"NA","skill3":"NA","certification":"NA","aweINR":6000.0,"aweUSD":65.0,"statusA":"Onhold","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"28-Jan-2026","endDate":"29-Jan-2026","vertical":"Global","month":"January","instructor":"","sessionAtt":0,"location":"India","days":2.0,"eventNo":"ILT_AR_Jan_Azure Containers Training Jan 2026 Noida","trainingId":"ILT_AR_Jan_Azure Containers Training Jan 2026 Noida_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Rakshit"},{"title":"Acceler8 - Azure-Containers | Offline in Pune","deliveryMethod":"ILT","hours":3.0,"registered":4,"attended":0,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Azure","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"On hold","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"10-Feb-2026","endDate":"10-Feb-2026","vertical":"Global","month":"February","instructor":"Pandey, Ashish","sessionAtt":0,"location":"India","days":1.0,"eventNo":"ILT_AR_Feb_Azure Containers Pune 2026","trainingId":"ILT_AR_Feb_Azure Containers Pune 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Hexavarsity - ILT"},{"title":"Acceler8 - DA Training -  ETL Big Data and Azure Cloud testing training - Bench Consultants","deliveryMethod":"Virtual","hours":10.0,"registered":10,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"ETL Testing","skill2":"Big Data","skill3":"Cloud","certification":"NO","aweINR":8000.0,"aweUSD":87.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"21-Jan-2026","endDate":"28-Jan-2026","vertical":"NA","month":"January","instructor":"N, Karthick","sessionAtt":50,"location":"India","days":5.0,"eventNo":"","trainingId":"VILT_CMP_Jan_ETL  Big Data and Azure Cloud Testing Jan 2026_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Raghavendra Joshi"},{"title":"Acceler8 - DA Training -  SQL and ETL Testing Fundamentals","deliveryMethod":"Virtual","hours":10.0,"registered":78,"attended":10,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Database Development","skill2":"NA","skill3":"NA","certification":"NA","aweINR":10000.0,"aweUSD":108.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"27-Jan-2026","endDate":"06-Feb-2026","vertical":"NA","month":"January","instructor":"Jothi, Jaishankar","sessionAtt":78,"location":"Virtual","days":5.0,"eventNo":"VILT_CMP_Jan_SQL and ETL Testing Fundamentals_Jan 2026_CLS1","trainingId":"VILT_CMP_Feb_SQL and ETL Testing Fundamentals Feb 2026_CLS1","mediaType":"DA","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta"},{"title":"Acceler8 - DA Training - API - Rest Assured, PostMan Overview - Bench Consultants","deliveryMethod":"Virtual","hours":10.0,"registered":16,"attended":15,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"API","skill2":"NA","skill3":"NA","certification":"NA","aweINR":10000.0,"aweUSD":108.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"22-Jan-2026","endDate":"29-Jan-2026","vertical":"NA","month":"January","instructor":"G P, Abinaya","sessionAtt":75,"location":"India","days":5.0,"eventNo":"","trainingId":"VILT_CMP_Jan_API Rest Assured Post Man Overview Jan 2026_CLS1","mediaType":"DA","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - DA Training - Azure DevOps Test Plan Module","deliveryMethod":"Virtual","hours":5.0,"registered":31,"attended":31,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"DevOps","skill2":"NA","skill3":"NA","certification":"NA","aweINR":5000.0,"aweUSD":54.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"27-Jan-2026","endDate":"02-Feb-2026","vertical":"NA","month":"January","instructor":"T, Lavanya","sessionAtt":155,"location":"India","days":5.0,"eventNo":"","trainingId":"VILT_CMP_Jan_Azure DevOps -  Test Plan Module Jan 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta"},{"title":"Acceler8 - DA Training - Azure DevOps Test Plan Module","deliveryMethod":"Virtual","hours":5.0,"registered":75,"attended":31,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Devops","skill2":"NA","skill3":"NA","certification":"NA","aweINR":5000.0,"aweUSD":54.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"16-Feb-2026","endDate":"20-Feb-2026","vertical":"NA","month":"February","instructor":"T, Lavanya","sessionAtt":88,"location":"India","days":5.0,"eventNo":"VILT_CMP_Feb_Azure DevOps -  Test Plan Module Feb 2026","trainingId":"VILT_CMP_Feb_Azure DevOps -  Test Plan Module Feb 2026_CLS1","mediaType":"DA","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - DA Training - Azure DevOps Test Plan Module","deliveryMethod":"Virtual","hours":5.0,"registered":84,"attended":31,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"DevOps","skill2":"Azure Devops","skill3":"NA","certification":"NA","aweINR":5000.0,"aweUSD":55.0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"16-Mar-2026","endDate":"20-Mar-2026","vertical":"DA","month":"March","instructor":"T, Lavanya","sessionAtt":117,"location":"Virtual","days":5.0,"eventNo":"VILT_CMP_Mar_Azure DevOps -  Test Plan Module Mar 2026_CLS1","trainingId":"VILT_CMP_Mar_Azure DevOps -  Test Plan Module Mar 2026_CLS1","mediaType":"DA","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - DA Training - JMeter Training","deliveryMethod":"Virtual","hours":10.0,"registered":38,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Testing","skill2":"Jmeter","skill3":"NA","certification":"NA","aweINR":10000.0,"aweUSD":110.0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"23-Mar-2026","endDate":"27-Mar-2026","vertical":"DA","month":"March","instructor":"Mahendhiran, Mythirayee","sessionAtt":0,"location":"Virtual","days":5.0,"eventNo":"VILT_CMP_Mar_Jmeter Training Mar 2026_CLS1","trainingId":"VILT_CMP_Mar_Jmeter Training Mar 2026_CLS1","mediaType":"DA","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - DA Training - Playwright (Jscript or Typescript)","deliveryMethod":"Virtual","hours":10.0,"registered":86,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Playwright","skill2":"Playwright","skill3":"Jscript or Typescript","certification":"NA","aweINR":10000.0,"aweUSD":110.0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"09-Mar-2026","endDate":"12-Mar-2026","vertical":"DA","month":"March","instructor":"Thangamani, Padmapriya","sessionAtt":158,"location":"Virtual","days":4.0,"eventNo":"VILT_CMP_Mar_Playwright Jscript or Typescript Mar 2026_CLS1","trainingId":"VILT_CMP_Mar_Playwright Jscript or Typescript Mar 2026_CLS1","mediaType":"DA","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - DA Training - Selenium Test Automation","deliveryMethod":"Virtual","hours":10.0,"registered":93,"attended":59,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Selenium","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Scheduled","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"19-Jan-2026","endDate":"23-Jan-2026","vertical":"NA","month":"January","instructor":"S, Udhayasundar","sessionAtt":295,"location":"Virtual","days":5.0,"eventNo":"","trainingId":"VILT_CMP_Jan_Selenium Test Automation_Jan 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta"},{"title":"Acceler8 - DA Training - Selenium Test Automation","deliveryMethod":"Virtual","hours":10.0,"registered":84,"attended":59,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Testing","skill2":"NA","skill3":"NA","certification":"NA","aweINR":10000.0,"aweUSD":108.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"16-Feb-2026","endDate":"20-Feb-2026","vertical":"NA","month":"February","instructor":"P, Revathi","sessionAtt":327,"location":"India","days":5.0,"eventNo":"VILT_CMP_Feb_Selenium Test Automation Feb 2026","trainingId":"VILT_CMP_Feb_Selenium Test Automation Feb 2026_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - DA Training - Selenium Test Automation","deliveryMethod":"Virtual","hours":10.0,"registered":83,"attended":59,"complexity":"MEDIUM","costINR":10000.0,"costUSD":110.0,"skill1":"Python","skill2":"Selenium","skill3":"Selenium Test Automation","certification":"NA","aweINR":10000.0,"aweUSD":110.0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"16-Mar-2026","endDate":"20-Mar-2026","vertical":"DA","month":"March","instructor":"S, Udhayasundar","sessionAtt":151,"location":"Virtual","days":5.0,"eventNo":"VILT_CMP_Mar_Selenium Test Automation_Mar 2026_CLS1","trainingId":"VILT_CMP_Mar_Selenium Test Automation_Mar 2026_CLS1","mediaType":"DA","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - DA Training - SQL & ETL Testing Fundamentals","deliveryMethod":"Virtual","hours":10.0,"registered":102,"attended":14,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Database","skill2":"NA","skill3":"NA","certification":"NA","aweINR":10000.0,"aweUSD":108.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"23-Feb-2026","endDate":"27-Feb-2026","vertical":"NA","month":"February","instructor":"Jothi, Jaishankar","sessionAtt":82,"location":"India","days":5.0,"eventNo":"VILT_CMP_Feb_SQL and ETL Testing Fundamentals Feb 2026","trainingId":"VILT_CMP_Feb_SQL and ETL Testing Fundamentals Feb 2026_CLS1","mediaType":"DA","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - DA Training - SQL & ETL Testing Fundamentals","deliveryMethod":"Virtual","hours":10.0,"registered":31,"attended":14,"complexity":"MEDIUM","costINR":10000.0,"costUSD":110.0,"skill1":"Database Development","skill2":"SQL & ETL Testing Fundamentals","skill3":"NA","certification":"NA","aweINR":10000.0,"aweUSD":110.0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"23-Mar-2026","endDate":"27-Mar-2026","vertical":"DA","month":"March","instructor":"Jothi, Jaishankar","sessionAtt":0,"location":"Virtual","days":5.0,"eventNo":"VILT_CMP_Mar_SQL and ETL Testing Fundamentals Mar 2026_CLS1","trainingId":"VILT_CMP_Mar_SQL and ETL Testing Fundamentals Mar 2026_CLS1","mediaType":"DA","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - DA Training - TDM - Genrocket","deliveryMethod":"Virtual","hours":10.0,"registered":72,"attended":61,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"TDM Genrocket","skill2":"NA","skill3":"NA","certification":"NA","aweINR":10000.0,"aweUSD":108.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"09-Feb-2026","endDate":"12-Feb-2026","vertical":"NA","month":"February","instructor":"V, Surendarnath","sessionAtt":288,"location":"India","days":4.0,"eventNo":"VILT_CMP_Feb_TDM - Genrocket Feb 2026","trainingId":"VILT_CMP_Feb_TDM - Genrocket Feb 2026_CLS1","mediaType":"DA","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - DA Training - TDM - Genrocket","deliveryMethod":"Virtual","hours":10.0,"registered":38,"attended":61,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Database Management","skill2":"TDM - Genrocket","skill3":"NA","certification":"NA","aweINR":10000.0,"aweUSD":110.0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"16-Mar-2026","endDate":"20-Mar-2026","vertical":"DA","month":"March","instructor":"M, Manisankar","sessionAtt":68,"location":"Virtual","days":5.0,"eventNo":"VILT_CMP_Mar_TDM - Genrocket Mar 2026_CLS1","trainingId":"VILT_CMP_Mar_TDM - Genrocket Mar 2026_CLS1","mediaType":"DA","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - DA Training - TDM - Genrocket","deliveryMethod":"Virtual","hours":10.0,"registered":38,"attended":61,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Database Management","skill2":"TDM - Genrocket","skill3":"NA","certification":"NA","aweINR":10000.0,"aweUSD":110.0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"16-Mar-2026","endDate":"20-Mar-2026","vertical":"DA","month":"March","instructor":"Rajasekaran, Praveena","sessionAtt":68,"location":"Virtual","days":5.0,"eventNo":"VILT_CMP_Mar_TDM - Genrocket Mar 2026_CLS1","trainingId":"VILT_CMP_Mar_TDM - Genrocket Mar 2026_CLS1","mediaType":"DA","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - DA Training - TDM - Genrocket","deliveryMethod":"Virtual","hours":10.0,"registered":38,"attended":61,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Database Management","skill2":"TDM - Genrocket","skill3":"NA","certification":"NA","aweINR":10000.0,"aweUSD":110.0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"16-Mar-2026","endDate":"20-Mar-2026","vertical":"DA","month":"March","instructor":"V, Surendarnath","sessionAtt":68,"location":"Virtual","days":5.0,"eventNo":"VILT_CMP_Mar_TDM - Genrocket Mar 2026_CLS1","trainingId":"VILT_CMP_Mar_TDM - Genrocket Mar 2026_CLS1","mediaType":"DA","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - Data Analysis(L&D, HR, Procurement, Admin,   Finance, Recruitment,Investor relation, Legal)","deliveryMethod":"Virtual","hours":2.0,"registered":4,"attended":0,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Data Analysis","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"20-Mar-2026","endDate":"20-Mar-2026","vertical":"NA","month":"March","instructor":"","sessionAtt":0,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_ Data Analysis(L&D, HR, Procurement, Admin,   Finance, Recruitment,Investor relation,","trainingId":"VILT_AR_Mar_ Data Analysis(L&D, HR, Procurement, Admin,   Finance, Recruitment,Investor relation, Le","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Salomi"},{"title":"Acceler8 - Data Analysis(L&D, HR, Procurement, Admin,   Finance, Recruitment,Investor relation, Legal)","deliveryMethod":"Virtual","hours":2.0,"registered":7,"attended":0,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Data Analysis","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"19-Mar-2026","endDate":"19-Mar-2026","vertical":"NA","month":"March","instructor":"","sessionAtt":0,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_ Data Analysis(L&D, HR, Procurement, Admin,   Finance, Recruitment,Investor relation,","trainingId":"VILT_AR_Mar_ Data Analysis(L&D, HR, Procurement, Admin,   Finance, Recruitment,Investor relation, Le","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Salomi"},{"title":"Acceler8 - DATA Competency - Advanced SQL","deliveryMethod":"None","hours":5.0,"registered":52,"attended":16,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Advanced SQL","skill2":"NA","skill3":"NA","certification":"NA","aweINR":10000.0,"aweUSD":110.0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"05-Mar-2026","endDate":"11-Mar-2026","vertical":"NA","month":"March","instructor":"Varatharajan, Parthasarathy","sessionAtt":129,"location":"Virtual","days":5.0,"eventNo":"VILT_CMP_Mar_ Advance SQL_Mar 2026_CLS1","trainingId":"VILT_CMP_Mar_ Advance SQL_Mar 2026_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - DATA Competency - Python ML and NLP","deliveryMethod":"Virtual","hours":5.0,"registered":45,"attended":0,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Python","skill2":"NLP","skill3":"NA","certification":"NA","aweINR":15000.0,"aweUSD":164.0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"05-Mar-2026","endDate":"18-Mar-2026","vertical":"NA","month":"March","instructor":"Padasalagi, Ravi","sessionAtt":0,"location":"Virtual","days":10.0,"eventNo":"VILT_CMP_Mar_ Python ML and NLP_Mar 2026_CLS1","trainingId":"VILT_CMP_Mar_ Python ML and NLP_Mar 2026_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - Databricks | Offline in Noida","deliveryMethod":"ILT","hours":5.0,"registered":11,"attended":0,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Databricks","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"On hold","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"12-Feb-2026","endDate":"18-Feb-2026","vertical":"Global","month":"February","instructor":"Padasalagi, Ravi","sessionAtt":0,"location":"India","days":5.0,"eventNo":"VILT_AR_Feb_Databricks Noida 2026","trainingId":"VILT_AR_Feb_Databricks Noida 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Hexavarsity - ILT"},{"title":"Acceler8 - Databricks -Delta Lake Fundamentals","deliveryMethod":"Virtual","hours":2.0,"registered":310,"attended":168,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Databricks","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.06,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"26-Feb-2026","endDate":"26-Feb-2026","vertical":"Vertical","month":"February","instructor":"Padasalagi, Ravi","sessionAtt":168,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Feb_Databricks -Delta Lake Fundamentals 2026","trainingId":"VILT_AR_Feb_Databricks -Delta Lake Fundamentals 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Databricks Introduction","deliveryMethod":"Virtual","hours":2.0,"registered":383,"attended":198,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Databricks","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.06,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"25-Feb-2026","endDate":"25-Feb-2026","vertical":"Global","month":"February","instructor":"Padasalagi, Ravi","sessionAtt":198,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Feb_Databricks Introduction 2026","trainingId":"VILT_AR_Feb_Databricks Introduction 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Databricks- Structured Streaming","deliveryMethod":"Virtual","hours":2.0,"registered":250,"attended":149,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Databricks","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.06,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"27-Feb-2026","endDate":"27-Feb-2026","vertical":"Global","month":"February","instructor":"Padasalagi, Ravi","sessionAtt":149,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Feb_Databricks- Structured Streaming 2026","trainingId":"VILT_AR_Feb_Databricks- Structured Streaming 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Databricks with AI | Offline in Bangalore","deliveryMethod":"ILT","hours":10.0,"registered":87,"attended":58,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Databricks","skill2":"AI","skill3":"NA","certification":"NA","aweINR":4000.0,"aweUSD":44.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"28-Jan-2026","endDate":"29-Jan-2026","vertical":"Global","month":"January","instructor":"Kumar, Surendra","sessionAtt":116,"location":"Bangalore","days":2.0,"eventNo":"ILT_AR_Jan_Databricks with AI Training Jan 2026 Bangalore","trainingId":"ILT_AR_Jan_Databricks with AI Training Jan 2026 Bangalore_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"Acceler8 - Design Thinking","deliveryMethod":"Virtual","hours":6.0,"registered":2,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Design Thinking","skill2":"","skill3":"","certification":"NA","aweINR":1500.0,"aweUSD":16.36,"statusA":"Planned","status":"Approved","trainingType":"Support","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"19-Feb-2026","endDate":"19-Feb-2026","vertical":"","month":"February","instructor":"Biswas, Swaroop","sessionAtt":0,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Feb_Design Thinking 2026","trainingId":"VILT_AR_Feb_Design Thinking 2026_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"Acceler8 - Design Thinking | Online","deliveryMethod":"Virtual","hours":2.0,"registered":191,"attended":89,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Design Thinking","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.06,"statusA":"Completed","status":"Completed","trainingType":"Support","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"19-Feb-2026","endDate":"19-Feb-2026","vertical":"Global","month":"February","instructor":"Biswas, Swaroop","sessionAtt":89,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Feb_Design Thinking 2026","trainingId":"VILT_AR_Feb_Design Thinking 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Devops | Offline in Chennai","deliveryMethod":"ILT","hours":6.0,"registered":142,"attended":62,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"DevOps","skill2":"NA","skill3":"NA","certification":"NA","aweINR":6000.0,"aweUSD":65.45,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"17-Feb-2026","endDate":"18-Feb-2026","vertical":"Global","month":"February","instructor":"M, Kolappan","sessionAtt":115,"location":"Chennai","days":2.0,"eventNo":"ILT_AR_Feb_Devops Chennai 2026","trainingId":"ILT_AR_Feb_Devops Chennai 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"Acceler8 - Devops\u00a0 (Puppet tool) | Offline in Mumbai","deliveryMethod":"Virtual","hours":3.0,"registered":29,"attended":0,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Puppet","skill2":"DevOps","skill3":"NA","certification":"NA","aweINR":3000.0,"aweUSD":33.0,"statusA":"Planeed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"12-Mar-2026","endDate":"12-Mar-2026","vertical":"Global","month":"March","instructor":"Darole, Vallabh","sessionAtt":6,"location":"Mumbai","days":1.0,"eventNo":"ILT_AR_Mar Devops\u00a0(Puppet tool) Mumbai 2026","trainingId":"ILT_AR_Mar Devops\u00a0(Puppet tool) Mumbai 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"Acceler8 - ES -  WD Talent Acquisition","deliveryMethod":"Virtual","hours":16.0,"registered":15,"attended":11,"complexity":"LARGE","costINR":0,"costUSD":0,"skill1":"Workday","skill2":"NA","skill3":"NA","certification":"NA","aweINR":16000.0,"aweUSD":173.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"19-Jan-2026","endDate":"30-Jan-2026","vertical":"Global","month":"January","instructor":"Samadhana Prabhu, Gideon","sessionAtt":77,"location":"Virtual","days":7.0,"eventNo":"","trainingId":"VILT_CMP_Jan_WD Talent Acquisition Jan 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta"},{"title":"Acceler8 - Excel- Power Query & advance feautres","deliveryMethod":"Virtual","hours":3.0,"registered":10,"attended":0,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Power Query","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"30-Mar-2026","endDate":"30-Mar-2026","vertical":"NA","month":"March","instructor":"","sessionAtt":0,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_ Excel- Power Query & advance feautres 2026","trainingId":"VILT_AR_Mar_ Excel- Power Query & advance feautres 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Salomi Thangavel"},{"title":"Acceler8 - Github Copilot | Offline In Chennai","deliveryMethod":"ILT","hours":6.0,"registered":200,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Github Copilot","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"16-Mar-2026","endDate":"17-Mar-2026","vertical":"Global","month":"March","instructor":"","sessionAtt":93,"location":"Chennai","days":2.0,"eventNo":"ILT_AR_Mar_Github Copilot Chennai 2026","trainingId":"Acceler8 - Github Copilot | Offline In Chennai","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Rakshit"},{"title":"Acceler8 - IMS Training - AWS Landing Zone","deliveryMethod":"Virtual","hours":10.0,"registered":79,"attended":75,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"AWS Landing Zone","skill2":"NA","skill3":"NA","certification":"NA","aweINR":10000.0,"aweUSD":108.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Competency","region":"Americas/Mexico City","startDate":"17-Feb-2026","endDate":"21-Feb-2026","vertical":"NA","month":"February","instructor":"Suryanarayanan, Srikrishna Prakash","sessionAtt":271,"location":"India","days":5.0,"eventNo":"VILT_CMP_Feb_AWS Landing Zone Feb 2026","trainingId":"VILT_CMP_Feb_AWS Landing Zone Feb 2026_CLS1","mediaType":"IMS","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - IMS Training - AWS Training","deliveryMethod":"Virtual","hours":20.0,"registered":270,"attended":0,"complexity":"LARGE","costINR":0,"costUSD":0,"skill1":"Cloud","skill2":"NA","skill3":"NA","certification":"NA","aweINR":20000.0,"aweUSD":220.0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"16-Mar-2026","endDate":"27-Mar-2026","vertical":"IMS","month":"March","instructor":"Ananth, Rentala Balaji","sessionAtt":0,"location":"Virtual","days":7.0,"eventNo":"VILT_CMP_Mar_AWS Training_ Mar 2026_CLS1","trainingId":"VILT_CMP_Mar_AWS Training_ Mar 2026_CLS1","mediaType":"IMS","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - IMS Training - Basics of Python with AI","deliveryMethod":"Virtual","hours":5.0,"registered":150,"attended":139,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Python","skill2":"NA","skill3":"NA","certification":"NA","aweINR":5000.0,"aweUSD":54.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Competency","region":"Americas/Mexico City","startDate":"24-Feb-2026","endDate":"28-Feb-2026","vertical":"NA","month":"February","instructor":"Ravi, Siva","sessionAtt":593,"location":"India","days":5.0,"eventNo":"VILT_CMP_Feb_Basics of Python with AI Feb 2026","trainingId":"VILT_CMP_Feb_Basics of Python with AI Feb 2026_CLS1","mediaType":"IMS","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - IMS Training - Basics of Python with AI","deliveryMethod":"Virtual","hours":5.0,"registered":119,"attended":139,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Python","skill2":"NA","skill3":"NA","certification":"NA","aweINR":5000.0,"aweUSD":55.0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"09-Mar-2026","endDate":"16-Mar-2026","vertical":"IMS","month":"March","instructor":"Ravi, Siva","sessionAtt":112,"location":"Virtual","days":5.0,"eventNo":"VILT_CMP_Mar_Python Training_ Mar 2026_CLS1","trainingId":"VILT_CMP_Mar_Python Training_ Mar 2026_CLS1","mediaType":"IMS","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - IMS Training - Fundamentals of Azure & AKS","deliveryMethod":"Virtual","hours":5.0,"registered":117,"attended":117,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Azure","skill2":"NA","skill3":"NA","certification":"NA","aweINR":5000.0,"aweUSD":55.0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"27-Jan-2026","endDate":"02-Feb-2026","vertical":"NA","month":"January","instructor":"Atul, Anitanand Ashish","sessionAtt":585,"location":"India","days":5.0,"eventNo":"VILT_CMP_Jan_Fundamentals of Azure & AKS Jan 2026","trainingId":"VILT_CMP_Jan_Fundamentals of Azure & AKS Jan 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Raghuvendra"},{"title":"Acceler8 - IMS Training - Infrastructure Project Management \u2013 From Planning to Hypercare Stabilization","deliveryMethod":"Virtual","hours":5.0,"registered":108,"attended":0,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Project Management","skill2":"NA","skill3":"NA","certification":"NA","aweINR":5000.0,"aweUSD":55.0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"23-Mar-2026","endDate":"27-Mar-2026","vertical":"IMS","month":"March","instructor":"BG, Swaminathan","sessionAtt":0,"location":"Virtual","days":5.0,"eventNo":"VILT_CMP_Mar_Infrastructure Project Management_Mar 2026_CLS1","trainingId":"VILT_CMP_Mar_Infrastructure Project Management_Mar 2026_CLS1","mediaType":"IMS","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - IMS Training - Linux Training","deliveryMethod":"Virtual","hours":10.0,"registered":150,"attended":49,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Linux","skill2":"NA","skill3":"NA","certification":"NA","aweINR":10000.0,"aweUSD":108.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Competency","region":"Americas/Mexico City","startDate":"10-Feb-2026","endDate":"24-Feb-2026","vertical":"NA","month":"February","instructor":"Darole, Vallabh","sessionAtt":499,"location":"India","days":9.0,"eventNo":"VILT_CMP_Feb_Linus Training Feb 2026","trainingId":"VILT_CMP_Feb_Linus Training Feb 2026_CLS1","mediaType":"IMS","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - IMS Training - Microsoft Intune","deliveryMethod":"Virtual","hours":20.0,"registered":140,"attended":39,"complexity":"LARGE","costINR":0,"costUSD":0,"skill1":"Microsoft Intune","skill2":"NA","skill3":"NA","certification":"NA","aweINR":20000.0,"aweUSD":217.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Competency","region":"Americas/Mexico City","startDate":"17-Feb-2026","endDate":"28-Feb-2026","vertical":"NA","month":"February","instructor":"Srivastava, Vaibhav Kumar","sessionAtt":459,"location":"India","days":10.0,"eventNo":"VILT_CMP_Feb_Microsoft Intune Feb 2026","trainingId":"VILT_CMP_Feb_Microsoft Intune Feb 2026_CLS1","mediaType":"IMS","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - IMS Training - Oracle Administration","deliveryMethod":"Virtual","hours":11.0,"registered":15,"attended":15,"complexity":"LARGE","costINR":0,"costUSD":0,"skill1":"Oracle","skill2":"NA","skill3":"NA","certification":"NA","aweINR":11000.0,"aweUSD":110.0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"19-Jan-2026","endDate":"02-Feb-2026","vertical":"NA","month":"January","instructor":"R, Anand","sessionAtt":165,"location":"India","days":11.0,"eventNo":"VILT_CMP_Jan_Oracle Administration Jan 2026","trainingId":"VILT_CMP_Jan_Oracle Administration Jan 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Raghuvendra"},{"title":"Acceler8 - IMS Training - Terraform","deliveryMethod":"None","hours":10.0,"registered":167,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Infra","skill2":"NA","skill3":"NA","certification":"NA","aweINR":10000.0,"aweUSD":110.0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"23-Mar-2026","endDate":"27-Mar-2026","vertical":"IMS","month":"March","instructor":"Suryanarayanan, Srikrishna Prakash","sessionAtt":0,"location":"Virtual","days":5.0,"eventNo":"VILT_CMP_Mar_ Terraform Mar 2026_CLS1","trainingId":"VILT_CMP_Mar_ Terraform Mar 2026_CLS1","mediaType":"IMS","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - ISTQB | Offline In Chennai","deliveryMethod":"ILT","hours":4.0,"registered":58,"attended":0,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"ISTQB","skill2":"NA","skill3":"NA","certification":"NA","aweINR":4000.0,"aweUSD":44.0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"17-Mar-2026","endDate":"18-Mar-2026","vertical":"Banking","month":"March","instructor":"Vinoth, Praba","sessionAtt":24,"location":"Chennai","days":2.0,"eventNo":"ILT_AR_Mar_ISTQB Chennai 2026","trainingId":"ILT_AR_Mar_ISTQB Chennai 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"Acceler8 - ITIL 4 | Offline in Dehradun","deliveryMethod":"Virtual","hours":6.0,"registered":1,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"ITIL","skill2":"NA","skill3":"NA","certification":"NA","aweINR":6000.0,"aweUSD":65.45,"statusA":"Cancelled","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"10-Feb-2026","endDate":"12-Feb-2026","vertical":"Global","month":"February","instructor":"Roy Chowdhury, Indranil","sessionAtt":0,"location":"India","days":3.0,"eventNo":"VILT_AR_Feb_ITIL Dehradun 2026","trainingId":"VILT_AR_Feb_ITIL Dehradun 2026_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"Acceler8 - ITIL V4- Introduction Evolution and Key Concepts","deliveryMethod":"Video","hours":1.15,"registered":322,"attended":0,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"ITIL","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"18-Mar-2026","endDate":"18-Mar-2026","vertical":"FS, GTT, M&C","month":"March","instructor":"VASHISHTHA, AJAY","sessionAtt":86,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_ ITIL V4- Introduction Evolution and Key Concepts 2026","trainingId":"VILT_AR_Mar_ ITIL V4- Introduction Evolution and Key Concepts 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - ITILV4- Dimension of Service Management & Service value system","deliveryMethod":"Virtual","hours":1.15,"registered":4,"attended":0,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"ITIL","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"19-Mar-2026","endDate":"19-Mar-2026","vertical":"FS, GTT, M&C","month":"March","instructor":"VASHISHTHA, AJAY","sessionAtt":0,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_ ITILV4- Dimension of Service Management & Service value system 2026","trainingId":"VILT_AR_Mar_ ITILV4- Dimension of Service Management & Service value system 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - ITILV4- Service Value chain, Guiding principles and Management practices","deliveryMethod":"Virtual","hours":1.15,"registered":4,"attended":0,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"ITIL","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"20-Mar-2026","endDate":"20-Mar-2026","vertical":"FS, GTT, M&C","month":"March","instructor":"VASHISHTHA, AJAY","sessionAtt":0,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_ ITILV4- Service Value chain, Guiding principles and Management practices 2026","trainingId":"VILT_AR_Mar_ ITILV4- Service Value chain, Guiding principles and Management practices 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Jenkins | Offline In Chennai","deliveryMethod":"ILT","hours":4.0,"registered":105,"attended":0,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Jenkins","skill2":"NA","skill3":"NA","certification":"NA","aweINR":4000.0,"aweUSD":44.0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"10-Mar-2026","endDate":"12-Mar-2026","vertical":"Banking","month":"March","instructor":"Suryanarayanan, Srikrishna Prakash","sessionAtt":79,"location":"Chennai","days":2.0,"eventNo":"ILT_AR_Mar_Jenkins Chennai 2026","trainingId":"ILT_AR_Mar_Jenkins Chennai 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"Acceler8 - Jira -Level 1 | Online","deliveryMethod":"Virtual","hours":2.5,"registered":58,"attended":30,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Jira","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2500.0,"aweUSD":27.1,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"16-Feb-2026","endDate":"16-Feb-2026","vertical":"Global","month":"February","instructor":"N M, Saravanan","sessionAtt":30,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Feb_Jira -Level 1 2026","trainingId":"VILT_AR_Feb_Jira -Level 1 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - MS Fabric | Online","deliveryMethod":"Virtual","hours":10.0,"registered":110,"attended":110,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Fabric","skill2":"NA","skill3":"NA","certification":"NA","aweINR":10000.0,"aweUSD":109.09,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"02-Feb-2026","endDate":"09-Feb-2026","vertical":"HTPS, H&I, FS","month":"February","instructor":"Abdul Latif Patel, Khushnoor Sana","sessionAtt":550,"location":"Virtual","days":5.0,"eventNo":"VILT_AR_Feb_MS Fabric 2026","trainingId":"VILT_AR_Feb_MS Fabric 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"Acceler8 - Node JS | Offline In Chennai","deliveryMethod":"ILT","hours":6.0,"registered":61,"attended":25,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Node JS","skill2":"NA","skill3":"NA","certification":"NA","aweINR":8000.0,"aweUSD":87.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"24-Feb-2026","endDate":"26-Feb-2026","vertical":"Global","month":"February","instructor":"Boblamohansah, Prabusah","sessionAtt":75,"location":"Chennai","days":3.0,"eventNo":"ILT_AR_Feb_Node JS Chennai 2026","trainingId":"ILT_AR_Feb_Node JS Chennai 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Hexavarsity - ILT"},{"title":"Acceler8 - Node JS Introduction","deliveryMethod":"Virtual","hours":2.0,"registered":0,"attended":0,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Node JS","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"23-Mar-2026","endDate":"23-Mar-2026","vertical":"M&C","month":"March","instructor":"Boblamohansah, Prabusah","sessionAtt":0,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_ Node JS-Introduction  2026","trainingId":"VILT_AR_Mar_ Node JS-Introduction  2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Node JS-Package Management with npm","deliveryMethod":"Virtual","hours":2.0,"registered":3,"attended":0,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Node JS","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"24-Mar-2026","endDate":"24-Mar-2026","vertical":"M&C","month":"March","instructor":"Boblamohansah, Prabusah","sessionAtt":0,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_ Node JS-Package Management with npm 2026","trainingId":"VILT_AR_Mar_ Node JS-Package Management with npm 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - NodeJS - Promises and Demo Walkthrough","deliveryMethod":"Virtual","hours":2.0,"registered":2,"attended":0,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Node JS","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"25-Mar-2026","endDate":"25-Mar-2026","vertical":"M&C","month":"March","instructor":"Boblamohansah, Prabusah","sessionAtt":0,"location":"Virtual","days":1.0,"eventNo":"Technical;Demand Based;ARVILT;Open","trainingId":"VILT_AR_Mar_ Node JS - Promises and Walkthrough 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Playwright | Online","deliveryMethod":"Virtual","hours":8.0,"registered":0,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Playwright","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"OnHold","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"17-Feb-2026","endDate":"20-Feb-2026","vertical":"Global","month":"February","instructor":"Thangamani, Padmapriya","sessionAtt":0,"location":"Virtual","days":4.0,"eventNo":"VILT_AR_Feb_Playwright 2026","trainingId":"VILT_AR_Feb_Playwright 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Playwright- Assertions (Intermediate level) | Online","deliveryMethod":"Virtual","hours":2.0,"registered":273,"attended":168,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Playwright","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.06,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"18-Feb-2026","endDate":"18-Feb-2026","vertical":"Global","month":"February","instructor":"Anbarasu, Dhipika","sessionAtt":168,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Feb_Playwright- Assertions (Intermediate level) 2026","trainingId":"VILT_AR_Feb_Playwright- Assertions (Intermediate level) 2026_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Playwright- MCP Integration with Playwright (Intermediate level) | Online","deliveryMethod":"Virtual","hours":2.0,"registered":264,"attended":140,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Playwright","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.06,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"20-Feb-2026","endDate":"20-Feb-2026","vertical":"Global","month":"February","instructor":"Anbarasu, Dhipika","sessionAtt":140,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Feb_Playwright- MCP Integration with Playwright (Intermediate level) 2026","trainingId":"VILT_AR_Feb_Playwright- MCP Integration with Playwright (Intermediate level) 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Playwright Training with TypeScript | Online","deliveryMethod":"Virtual","hours":6.0,"registered":0,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Playwright","skill2":"Typescript","skill3":"NA","certification":"NA","aweINR":4000.0,"aweUSD":0,"statusA":"Onhold","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"28-Jan-2026","endDate":"30-Jan-2026","vertical":"Global","month":"January","instructor":"","sessionAtt":0,"location":"India","days":3.0,"eventNo":"VILT_AR_Jan_Playwright Training Jan 2026","trainingId":"VILT_AR_Jan_Playwright Training Jan 2026_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Rakshit"},{"title":"Acceler8 - Playwright- Working with Web Components (Intermediate level) | Online","deliveryMethod":"Virtual","hours":2.0,"registered":279,"attended":153,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Playwright","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.06,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"19-Feb-2026","endDate":"19-Feb-2026","vertical":"Global","month":"February","instructor":"Anbarasu, Dhipika","sessionAtt":153,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Feb_Playwright- Working with Web Components (Intermediate level) 2026","trainingId":"VILT_AR_Feb_Playwright- Working with Web Components (Intermediate level) 2026_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Playwright-\u00a0Fundamentals | Online","deliveryMethod":"Virtual","hours":2.0,"registered":409,"attended":231,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Playwright","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.06,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"17-Feb-2026","endDate":"17-Feb-2026","vertical":"Global","month":"February","instructor":"Thangamani, Padmapriya","sessionAtt":231,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Feb_Playwright-\u00a0Fundamentals 2026","trainingId":"VILT_AR_Feb_Playwright-\u00a0Fundamentals 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Post and Rest API- API Fundamentals & Core Concepts | Online","deliveryMethod":"Virtual","hours":2.0,"registered":55,"attended":55,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"POSTMAN and REST API","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.06,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"09-Feb-2026","endDate":"09-Feb-2026","vertical":"Global","month":"February","instructor":"Anbarasu, Dhipika","sessionAtt":55,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Feb_Post and Rest API- API Fundamentals & Core Concepts 2026","trainingId":"VILT_AR_Feb_Post and Rest API- API Fundamentals & Core Concepts 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Post and Rest API-Postman Essentials & Hands\u2011on API Testing | Online","deliveryMethod":"Virtual","hours":2.0,"registered":43,"attended":43,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"POSTMAN and REST API","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.06,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"10-Feb-2026","endDate":"10-Feb-2026","vertical":"Global","month":"February","instructor":"Anbarasu, Dhipika","sessionAtt":43,"location":"Virtual","days":1.0,"eventNo":"","trainingId":"VILT_AR_Feb_Post and Rest API-Postman Essentials & Hands\u2011on API Testing 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Power BI","deliveryMethod":"Virtual","hours":4.0,"registered":10,"attended":0,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Power BI","skill2":"","skill3":"","certification":"","aweINR":4000.0,"aweUSD":43.63953742,"statusA":"Planned","status":"Approved","trainingType":"Support","category":"Technical","region":"Americas/Mexico City","startDate":"13-Feb-2026","endDate":"16-Feb-2026","vertical":"","month":"February","instructor":"Thatukuru, Prudhvi","sessionAtt":0,"location":"India","days":2.0,"eventNo":"VILT_AR_Feb_PowerBI 2026","trainingId":"VILT_AR_Feb_PowerBI 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"Acceler8 - Power BI -Introduction to Power BI | Online","deliveryMethod":"Virtual","hours":2.0,"registered":101,"attended":101,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Power BI","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.06,"statusA":"Completed","status":"Completed","trainingType":"Support","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"09-Feb-2026","endDate":"09-Feb-2026","vertical":"Global","month":"February","instructor":"Thatukuru, Prudhvi","sessionAtt":101,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Feb_Power BI -Introduction to Power BI 2026","trainingId":"VILT_AR_Feb_Power BI -Introduction to Power BI 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Power BI- Power BI Service | Online","deliveryMethod":"Virtual","hours":2.0,"registered":81,"attended":81,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Power BI","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.06,"statusA":"Completed","status":"Completed","trainingType":"Support","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"12-Feb-2026","endDate":"12-Feb-2026","vertical":"Global","month":"February","instructor":"Thatukuru, Prudhvi","sessionAtt":81,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Feb_Power BI Service 2026","trainingId":"VILT_AR_Feb_Power BI Service 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Power BI-Data Visualization | Online","deliveryMethod":"Virtual","hours":2.0,"registered":83,"attended":83,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Power BI","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.06,"statusA":"Completed","status":"Completed","trainingType":"Support","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"11-Feb-2026","endDate":"11-Feb-2026","vertical":"Global","month":"February","instructor":"Thatukuru, Prudhvi","sessionAtt":83,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Feb_ Power BI-Data Visualization 2026","trainingId":"VILT_AR_Feb_ Power BI-Data Visualization 2026_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Power BI-Power BI Desktop | Online","deliveryMethod":"Virtual","hours":2.0,"registered":87,"attended":87,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Power BI","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.06,"statusA":"Completed","status":"Completed","trainingType":"Support","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"10-Feb-2026","endDate":"10-Feb-2026","vertical":"Global","month":"February","instructor":"Thatukuru, Prudhvi","sessionAtt":87,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Feb_Power BI-Power BI Desktop 2026","trainingId":"VILT_AR_Feb_Power BI-Power BI Desktop 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Process - Quality Level 1 Process","deliveryMethod":"Virtual","hours":7.0,"registered":25,"attended":9,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Process","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Process","category":"Process","region":"Asia/Sri Lanka","startDate":"20-Jan-2026","endDate":"21-Jan-2026","vertical":"Global","month":"January","instructor":"Soundararajan, Sanjay","sessionAtt":18,"location":"Virtual","days":2.0,"eventNo":"","trainingId":"VILT_CMP_Jan_Quality Level 1_Jan 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta"},{"title":"Acceler8 - Process - Rolebased Infosec Training","deliveryMethod":"Virtual","hours":1.0,"registered":125,"attended":83,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Process","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Process","category":"Process","region":"Asia/Sri Lanka","startDate":"26-Feb-2026","endDate":"26-Feb-2026","vertical":"NA","month":"February","instructor":"Lavanya, C A Velenscia","sessionAtt":83,"location":"Virtual","days":1.0,"eventNo":"VILT_CMP_Feb_Rolebased InfosecTraining_Feb 2026_CLS1","trainingId":"VILT_CMP_Feb_Rolebased InfosecTraining_Feb 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - Process - Smartbase Training","deliveryMethod":"Virtual","hours":2.0,"registered":185,"attended":0,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Process","skill2":"NA","skill3":"NA","certification":"","aweINR":0,"aweUSD":0,"statusA":"Scheduled","status":"Completed","trainingType":"Process","category":"Process","region":"Asia/Sri Lanka","startDate":"17-Mar-2026","endDate":"17-Mar-2026","vertical":"NA","month":"March","instructor":"Prasath, S.Hari","sessionAtt":33,"location":"Virtual","days":1.0,"eventNo":"","trainingId":"VILT_CMP_Mar_SmartBase_Mar 2026_CLS","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - Python +AI","deliveryMethod":"Virtual","hours":6.0,"registered":84,"attended":84,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Python+AI","skill2":"NA","skill3":"NA","certification":"NA","aweINR":6000.0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"28-Jan-2026","endDate":"05-Feb-2026","vertical":"BFS H&I","month":"January","instructor":"RAFIQ, MOHAMMAD","sessionAtt":252,"location":"India","days":3.0,"eventNo":"ILT_AR_Jan_Python with AI Noida 2026","trainingId":"VILT_AR_Jan_Python with AI Noida 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Puja/Salomi"},{"title":"Acceler8 - Python- Functions + Modules + File Handling + Exceptions","deliveryMethod":"Virtual","hours":2.0,"registered":612,"attended":447,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Python","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"11-Mar-2026","endDate":"11-Mar-2026","vertical":"H&I, Banking, FS, GTT, DITO","month":"March","instructor":"Abdul Latif Patel, Khushnoor Sana","sessionAtt":447,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_ Python- Functions + Modules + File Handling + Exceptions 2026","trainingId":"Acceler8-Python- Functions + Modules + File Handling + Exceptions","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Python- Introduction + Basics","deliveryMethod":"Virtual","hours":2.0,"registered":545,"attended":380,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Python","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"09-Mar-2026","endDate":"09-Mar-2026","vertical":"H&I, Banking, FS, GTT, DITO","month":"March","instructor":"Abdul Latif Patel, Khushnoor Sana","sessionAtt":380,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_ Python- Introduction + Basics 2026","trainingId":"VILT_AR_Mar_ Python- Introduction + Basics 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi Thangavel"},{"title":"Acceler8 - Python with AI | Offline in Ahmedabad","deliveryMethod":"ILT","hours":6.0,"registered":2,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Python","skill2":"AI","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"24-Mar-2026","endDate":"25-Mar-2026","vertical":"H&I","month":"March","instructor":"","sessionAtt":0,"location":"Ahmedabad","days":2.0,"eventNo":"ILT_AR_Mar_Python with Ai Ahmedabad 2026","trainingId":"ILT_AR_Mar_Python with Ai Ahmedabad 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Rakshit"},{"title":"Acceler8 - Python-Control Flow + Collections","deliveryMethod":"Virtual","hours":2.0,"registered":522,"attended":376,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Python","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"10-Mar-2026","endDate":"10-Mar-2026","vertical":"H&I, Banking, FS, GTT, DITO","month":"March","instructor":"Abdul Latif Patel, Khushnoor Sana","sessionAtt":376,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_ Python-Control Flow + Collections 2026","trainingId":"VILT_AR_Mar_ Python-Control Flow + Collections 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Python-OOP + Project + Recap","deliveryMethod":"Virtual","hours":2.0,"registered":591,"attended":412,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Python","skill2":"NA","skill3":"NA","certification":"NA","aweINR":2000.0,"aweUSD":22.0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"12-Mar-2026","endDate":"12-Mar-2026","vertical":"H&I, Banking, FS, GTT, DITO","month":"March","instructor":"Abdul Latif Patel, Khushnoor Sana","sessionAtt":412,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_ Python-OOP + Project + Recap 2026","trainingId":"VILT_AR_Mar_ Python-OOP + Project + Recap 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - React | Online","deliveryMethod":"Virtual","hours":4.0,"registered":0,"attended":0,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"React","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Onhold","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"21-Jan-2026","endDate":"30-Jan-2026","vertical":"Global","month":"January","instructor":"","sessionAtt":0,"location":"India","days":2.0,"eventNo":"VILT_AR_Jan_React Training Jan 2026","trainingId":"VILT_AR_Jan_React Training Jan 2026_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Rakshit"},{"title":"Acceler8 - Scrum | Offline In Bangalore","deliveryMethod":"ILT","hours":4.0,"registered":0,"attended":0,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Scrum","skill2":"NA","skill3":"NA","certification":"NA","aweINR":4000.0,"aweUSD":44.0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"23-Mar-2026","endDate":"25-Mar-2026","vertical":"Global","month":"March","instructor":"WAKHALE, HARSHAD","sessionAtt":0,"location":"Bangalore","days":2.0,"eventNo":"ILT_AR_Mar_Scrum Bangalore 2026","trainingId":"ILT_AR_Mar_Scrum Bangalore 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"Acceler8 - Selenium with Python & Pytest| Offline in Pune","deliveryMethod":"ILT","hours":4.0,"registered":0,"attended":0,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Selenium","skill2":"Python","skill3":"Pytest","certification":"NA","aweINR":4000.0,"aweUSD":44.0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"17-Mar-2026","endDate":"18-Mar-2026","vertical":"Global","month":"March","instructor":"Kumar, Keshav","sessionAtt":0,"location":"Pune","days":2.0,"eventNo":"ILT_AR_Mar_Selenium with Python & Pytest Pune 2026","trainingId":"ILT_AR_Mar_Selenium with Python & Pytest Pune 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"Acceler8 - Sharepoint | Oflfine in Pune","deliveryMethod":"ILT","hours":3.0,"registered":41,"attended":32,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"SharePoint","skill2":"NA","skill3":"NA","certification":"NA","aweINR":5000.0,"aweUSD":54.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"30-Jan-2026","endDate":"30-Jan-2026","vertical":"Global","month":"January","instructor":"Kulkarni, Sameer","sessionAtt":32,"location":"Pune","days":1.0,"eventNo":"ILT_AR_Jan_SharePoint Pune 2026","trainingId":"ILT_AR_Jan_SharePoint Pune 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"Acceler8 - Snowflake","deliveryMethod":"Virtual","hours":10.0,"registered":106,"attended":106,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Snowflake","skill2":"NA","skill3":"NA","certification":"NA","aweINR":10000.0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"28-Jan-2026","endDate":"03-Feb-2026","vertical":"H&I GTT Banking","month":"January","instructor":"Padasalagi, Ravi","sessionAtt":530,"location":"Virtual","days":5.0,"eventNo":"","trainingId":"VILT_AR_Jan_Snowflake Training Jan 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Puja/Salomi"},{"title":"Acceler8 - Snowflake (Basic & Intermediate) | Online In Pune","deliveryMethod":"Virtual","hours":4.0,"registered":153,"attended":97,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Snowflake","skill2":"NA","skill3":"NA","certification":"NA","aweINR":4000.0,"aweUSD":44.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"26-Feb-2026","endDate":"27-Feb-2026","vertical":"Global","month":"February","instructor":"Mondal, Pallab","sessionAtt":153,"location":"Virtual","days":2.0,"eventNo":"VILT_AR_Feb_Snowflake (Basic & Intermediate) Pune 2026","trainingId":"VILT_AR_Feb_Snowflake (Basic & Intermediate) Pune 2026_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"Acceler8 - Terraform","deliveryMethod":"Virtual","hours":6.0,"registered":45,"attended":45,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Terraform","skill2":"NA","skill3":"NA","certification":"NA","aweINR":6000.0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"28-Jan-2026","endDate":"11-Feb-2026","vertical":"M&C GTT Banking","month":"January","instructor":"Biswal, Rakesh","sessionAtt":135,"location":"Virtual","days":3.0,"eventNo":"VILT_AR_Jan_Terraform Training Jan 2026","trainingId":"VILT_AR_Jan_Terraform Training Jan 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Salomi"},{"title":"Acceler8 - Webinar -  Scalable and Modular Architecture Design for GenAI Apps, Microservices fopr Gen AI Webinar","deliveryMethod":"Virtual","hours":2.0,"registered":455,"attended":455,"complexity":"MICRO","costINR":12000.0,"costUSD":0,"skill1":"Gen AI","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Webinar","region":"Asia/Sri Lanka","startDate":"23-Jan-2026","endDate":"23-Jan-2026","vertical":"Global","month":"January","instructor":"Raghavendra Joshi, Rujuta","sessionAtt":455,"location":"India","days":1.0,"eventNo":"","trainingId":"VILT_AR_Jan_Gen AI Webinar Scalable and Modular Architecture Jan 2026_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Hexavarsity-India"},{"title":"Acceler8 - Webinar - Agentic AI & AI Agents in Practice","deliveryMethod":"Virtual","hours":2.0,"registered":963,"attended":755,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"AI","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Webinar","region":"Asia/Sri Lanka","startDate":"27-Feb-2026","endDate":"27-Feb-2026","vertical":"Global","month":"February","instructor":"Synegetics, External","sessionAtt":755,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Feb_Agentic AI and AI Agents in Practice  Feb 2026","trainingId":"VILT_AR_Feb_Agentic AI and AI Agents in Practice  Feb 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - Webinar - Agentic AI (LangGraph, smolagents, CrewAI)","deliveryMethod":"Virtual","hours":2.0,"registered":491,"attended":491,"complexity":"MICRO","costINR":12000.0,"costUSD":0,"skill1":"AI","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Webinar","region":"Asia/Sri Lanka","startDate":"30-Jan-2026","endDate":"30-Jan-2026","vertical":"Global","month":"January","instructor":"Infasoft, External","sessionAtt":491,"location":"India","days":1.0,"eventNo":"","trainingId":"VILT_AR_Jan_Gen AI Webinar Agentic AI Jan 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Rujuta Raghavendra Joshi"},{"title":"Acceler8 - Webinar - AI Algorithms Embedding, RAG Architecture, Finetuning, Transformers","deliveryMethod":"Virtual","hours":2.0,"registered":350,"attended":350,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"AI","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Webinar","region":"Asia/Sri Lanka","startDate":"06-Feb-2026","endDate":"06-Feb-2026","vertical":"Global","month":"February","instructor":"Infasoft, External","sessionAtt":350,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Feb_AI Algorithms Feb 2026","trainingId":"VILT_AR_Feb_AI Algorithms Feb 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - Webinar - Azure AI Foundry","deliveryMethod":"Virtual","hours":2.0,"registered":635,"attended":635,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"AI","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Webinar","region":"Asia/Sri Lanka","startDate":"13-Feb-2026","endDate":"13-Feb-2026","vertical":"Global","month":"February","instructor":"Enlink, External","sessionAtt":635,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Feb_Azure AI Foundry Feb 2026","trainingId":"VILT_AR_Feb_Azure AI Foundry Feb 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - Webinar - Context Engineering: The Science of High\u2011Fidelity LLM","deliveryMethod":"Virtual","hours":2.0,"registered":6,"attended":0,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"AI","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Webinar","region":"Asia/Sri Lanka","startDate":"27-Mar-2026","endDate":"27-Mar-2026","vertical":"Global","month":"March","instructor":"Harsh, External Yonda Skills","sessionAtt":0,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_ Context Engineering: The Science of High\u2011Fidelity LLM Mar 2026","trainingId":"VILT_AR_Mar_ Context Engineering: The Science of High\u2011Fidelity LLM Mar 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Rujuta"},{"title":"Acceler8 - Webinar - Human\u2013AI Collaboration & Prompt Engineering","deliveryMethod":"Virtual","hours":2.0,"registered":692,"attended":0,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"AI","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Webinar","region":"Asia/Sri Lanka","startDate":"20-Mar-2026","endDate":"20-Mar-2026","vertical":"Global","month":"March","instructor":"Shrikant Kulkarni, External Eduramp","sessionAtt":427,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_Responsible & Ethical AI Mar 2026","trainingId":"VILT_AR_Mar_Responsible & Ethical AI Mar 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - Webinar - LLMs, Reasoning Models & Knowledge Graphs","deliveryMethod":"Virtual","hours":2.0,"registered":547,"attended":435,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Gen AI","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Webinar","region":"Asia/Sri Lanka","startDate":"20-Feb-2026","endDate":"20-Feb-2026","vertical":"Global","month":"February","instructor":"Synegetics, External","sessionAtt":435,"location":"India","days":1.0,"eventNo":"VILT_AR_Feb_LLMS Reasoning Models  Feb 2026","trainingId":"VILT_AR_Feb_LLMS Reasoning Models  Feb 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Rujuta Joshi"},{"title":"Acceler8 - Webinar - Microsoft 365 Copilot Chat (Support team)","deliveryMethod":"Virtual","hours":1.0,"registered":195,"attended":195,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"MS Copilot","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Webinar","region":"Asia/Sri Lanka","startDate":"16-Jan-2026","endDate":"16-Jan-2026","vertical":"Global","month":"January","instructor":"Synergetics, External","sessionAtt":195,"location":"Virtual","days":1.0,"eventNo":"","trainingId":"VILT_AR_Jan_Microsoft 365 Copilot Chat (Support team) Training Jan 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Rujuta"},{"title":"Acceler8 - Webinar - Microsoft 365 Copilot Chat (Tech team)","deliveryMethod":"Virtual","hours":2.0,"registered":375,"attended":292,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"MS Copilot","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Webinar","region":"Asia/Sri Lanka","startDate":"15-Jan-2026","endDate":"15-Jan-2026","vertical":"Global","month":"January","instructor":"Synergetics, External","sessionAtt":292,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Jan_Microsoft 365 Copilot Chat (Tech team) Training Jan 2026","trainingId":"VILT_AR_Jan_Microsoft 365 Copilot Chat (Tech team) Training Jan 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Rujuta"},{"title":"Acceler8 - Webinar - Responsible & Ethical AI","deliveryMethod":"Virtual","hours":2.0,"registered":542,"attended":423,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"AI","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Webinar","region":"Asia/Sri Lanka","startDate":"06-Mar-2026","endDate":"06-Mar-2026","vertical":"GLOBAL","month":"March","instructor":"","sessionAtt":423,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar Generative AI Evolution & Multimodal Systems Mar 2026","trainingId":"VILT_AR_Mar Generative AI Evolution & Multimodal Systems Mar 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Salomi"},{"title":"Acceler8 - Webinar - Upskilling & Organizational Change","deliveryMethod":"Virtual","hours":2.0,"registered":643,"attended":62,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"AI","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Webinar","region":"Asia/Sri Lanka","startDate":"13-Mar-2026","endDate":"13-Mar-2026","vertical":"Global","month":"March","instructor":"Rushikesh, External SkillupRight","sessionAtt":510,"location":"Virtual","days":1.0,"eventNo":"VILT_AR_Mar_AI Infrastructure & Industry Trends Mar 2026","trainingId":"VILT_AR_Mar_AI Infrastructure & Industry Trends Mar 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Rujuta Joshi"},{"title":"Acceler8- Process- Belfius - Information Security","deliveryMethod":"Virtual","hours":1.0,"registered":0,"attended":0,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Process","skill2":"NA","skill3":"NA","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Process","region":"Asia/Sri Lanka","startDate":"24-Mar-2026","endDate":"24-Mar-2026","vertical":"HCI","month":"March","instructor":"Nathan, Aswin","sessionAtt":0,"location":"Virtual","days":1.0,"eventNo":"VILT_CMP_Mar_Belfius _Information Security_Mar 2026_CLS1","trainingId":"VILT_CMP_Mar_Belfius _Information Security_Mar 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rujuta Joshi"},{"title":"Acceler8 -Python with AI | Offline in Bangalore","deliveryMethod":"ILT","hours":4.0,"registered":115,"attended":48,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Python","skill2":"AI","skill3":"NA","certification":"NA","aweINR":4000.0,"aweUSD":44.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"16-Feb-2026","endDate":"17-Feb-2026","vertical":"Global","month":"February","instructor":"Kumar, Surendra","sessionAtt":79,"location":"Bangalore","days":2.0,"eventNo":"ILT_AR_Feb_Python with AI Bangalore 2026","trainingId":"ILT_AR_Feb_Python with AI Bangalore 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"Advanced SQL","deliveryMethod":"Virtual","hours":9.0,"registered":21,"attended":21,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Advanced SQL","skill2":"Database","skill3":"Data and Analytics","certification":"No","aweINR":14880.0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Americas/Mexico City","startDate":"20-Jan-2026","endDate":"28-Jan-2026","vertical":"Global","month":"January","instructor":"Rathnam, James","sessionAtt":126,"location":"Americas","days":6.0,"eventNo":"","trainingId":"VILT_MX_Jan_Advanced SQL_Jan 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Shailendra Bharatsingh Arora"},{"title":"Agentic AI Training","deliveryMethod":"None","hours":6.0,"registered":0,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Agentic AI","skill2":"","skill3":"","certification":"NA","aweINR":6000.0,"aweUSD":0,"statusA":"Onhold","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"21-Jan-2026","endDate":"22-Jan-2026","vertical":"","month":"January","instructor":"Janakkumar, Jani Naresh","sessionAtt":0,"location":"India","days":2.0,"eventNo":"ILT_AR_Jan_Agentic AI Training Jan 2026 Ahmedabad","trainingId":"ILT_AR_Jan_Agentic AI Training Jan 2026 Ahmedabad_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"AI-900 Azure AI Fundamentals en Espa\u00f1ol","deliveryMethod":"Virtual","hours":5.0,"registered":37,"attended":37,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Azure cloud platform","skill2":"Cloud Services and Solutions","skill3":"Cloud","certification":"AI-900 Azure AI Fundamentals","aweINR":7500.0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Americas/Mexico City","startDate":"24-Feb-2026","endDate":"28-Feb-2026","vertical":"GLOBAL","month":"February","instructor":"Garcia Ramirez, Jose Antonio","sessionAtt":185,"location":"Americas","days":5.0,"eventNo":"VILT_MX_Feb_AI-900 Azure AI Fundamentals en Espa\u00f1ol_Feb 2026_ClS1","trainingId":"VILT_MX_Feb_AI-900 Azure AI Fundamentals en Espa\u00f1ol_Feb 2026_ClS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Carlos"},{"title":"Americas  | Acceler8 - Cyber Security","deliveryMethod":"Virtual","hours":5.0,"registered":2,"attended":0,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Cybersecurity","skill2":"Cybersecurity","skill3":"Security","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Americas/Mexico City","startDate":"24-Mar-2026","endDate":"28-Mar-2026","vertical":"Global","month":"March","instructor":"Mallikarjunan, Prakash","sessionAtt":0,"location":"Virtual","days":5.0,"eventNo":"","trainingId":"VILT_MX_Mar_Americas  | Acceler8 - Cyber Security_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Shailendra"},{"title":"Americas  | Acceler8 - Databricks","deliveryMethod":"VILT Class","hours":15.0,"registered":22,"attended":22,"complexity":"LARGE","costINR":0,"costUSD":0,"skill1":"Databricks","skill2":"Data Collection, Management, Governance","skill3":"Data and Analytics","certification":"Databricks","aweINR":30000.0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Americas/Mexico City","startDate":"10-Feb-2026","endDate":"24-Feb-2026","vertical":"Global","month":"February","instructor":"Kumar, Surendra","sessionAtt":242,"location":"Virtual","days":11.0,"eventNo":"","trainingId":"VILT_MX_Feb_Americas  | Acceler8 - Databricks_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Shailendra"},{"title":"Americas  | Acceler8 - Databricks Certified Data Analyst Associate","deliveryMethod":"Virtual","hours":4.0,"registered":3,"attended":0,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Databricks","skill2":"Data Collection, Management, Governance","skill3":"Data and Analytics","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Americas/Mexico City","startDate":"18-Mar-2026","endDate":"21-Mar-2026","vertical":"Global","month":"March","instructor":"Julapalli Venkatachalapathy, Hemanth","sessionAtt":0,"location":"Virtual","days":4.0,"eventNo":"","trainingId":"VILT_MX_Mar_Americas | Acceler8 - Databricks Certified Data Analyst Associate_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Carlos"},{"title":"Americas  | Acceler8 - DevOps CI/CD","deliveryMethod":"Virtual","hours":5.0,"registered":5,"attended":0,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"CI CD & DevOps","skill2":"DevOps and CI/CD","skill3":"Infrastructure","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Americas/Mexico City","startDate":"24-Mar-2026","endDate":"31-Mar-2026","vertical":"Global","month":"March","instructor":"Orihuela Reyes, Bladimir","sessionAtt":0,"location":"MEX - Saltillo Unit 1","days":6.0,"eventNo":"","trainingId":"VILT_MX_Mar_Americas  | Acceler8 - DevOps CI/CD_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Shailendra"},{"title":"Americas  | Acceler8 - Fundamentals of Project Management","deliveryMethod":"Virtual","hours":10.0,"registered":9,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Project Management","skill2":"Project Management","skill3":"Project Management Competencies","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Americas/Mexico City","startDate":"24-Mar-2026","endDate":"28-Mar-2026","vertical":"Global","month":"March","instructor":"Daniel, Selvakumar","sessionAtt":0,"location":"Virtual","days":5.0,"eventNo":"","trainingId":"VILT_MX_Mar_Americas | Acceler8 - Fundamentals of Project Management_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Ariane"},{"title":"Americas  | Acceler8 - Git & GitHub en Espa\u00f1ol","deliveryMethod":"Virtual","hours":7.0,"registered":15,"attended":15,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Git and Github - DevOps","skill2":"Source Code Management and Version Control","skill3":"Application Development and Maintenance","certification":"NA","aweINR":8780.0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Americas/Mexico City","startDate":"10-Feb-2026","endDate":"18-Feb-2026","vertical":"Global","month":"February","instructor":"Esquivel Valladolid, Brian Alberto","sessionAtt":105,"location":"Virtual","days":7.0,"eventNo":"","trainingId":"VILT_MX_Feb_ Americas | Acceler8 - Git & GitHub en Espa\u00f1ol 09-Feb 2026_CLS1","mediaType":"DA","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rosemary"},{"title":"Americas  | Acceler8 - Selenium","deliveryMethod":"Virtual","hours":6.0,"registered":1,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Selenium","skill2":"Automation Testing","skill3":"Testing and Quality Assurance","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Americas/Mexico City","startDate":"31-Mar-2026","endDate":"03-Apr-2026","vertical":"Global","month":"March","instructor":"Alagumalai, Manoj kumar","sessionAtt":0,"location":"MEX - Saltillo Unit 1","days":4.0,"eventNo":"","trainingId":"VILT_MX_Mar_Americas  | Acceler8 \u2013 Selenium_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Ariane"},{"title":"Americas  | Acceler8 - Snowflake","deliveryMethod":"Virtual","hours":15.0,"registered":5,"attended":0,"complexity":"LARGE","costINR":0,"costUSD":0,"skill1":"Snowflake","skill2":"Database","skill3":"Data and Analytics","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Americas/Mexico City","startDate":"17-Mar-2026","endDate":"30-Mar-2026","vertical":"Global","month":"March","instructor":"Kumar, Surendra","sessionAtt":0,"location":"Virtual","days":10.0,"eventNo":"","trainingId":"VILT_MX_Mar_Americas  | Acceler8 \u2013 Snowflake_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Shailendra"},{"title":"Americas  | Python Academy - Week 4: Data Track Foundations","deliveryMethod":"Virtual","hours":8.0,"registered":20,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Python for Data Science","skill2":"Data Collection, Management, Governance","skill3":"Data and Analytics","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Americas/Mexico City","startDate":"05-Mar-2026","endDate":"10-Mar-2026","vertical":"Global","month":"March","instructor":"Cruz Maldonado, Carlos","sessionAtt":20,"location":"Americas","days":1.0,"eventNo":"VILT_MX_Mar_Americas  | Python Academy - Week 4: Data Track Foundations","trainingId":"VILT_MX_Mar_Python Academy - Week 4 \u2013 Data Track Foundations_Mar 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Halenia"},{"title":"Americas  | Python Academy - Week 4: Data Track Foundations","deliveryMethod":"Virtual","hours":8.0,"registered":20,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Python for Data Science","skill2":"Data Collection, Management, Governance","skill3":"Data and Analytics","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Americas/Mexico City","startDate":"05-Mar-2026","endDate":"10-Mar-2026","vertical":"Global","month":"March","instructor":"Cruz Maldonado, Carlos","sessionAtt":60,"location":"Virtual","days":3.0,"eventNo":"VILT_MX_Mar_Americas  | Python Academy - Week 4: Data Track Foundations","trainingId":"VILT_MX_Mar_Python Academy - Week 4 \u2013 Data Track Foundations_Mar 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Halenia"},{"title":"Americas  | Python Academy - Week 5: Specialization Track","deliveryMethod":"Virtual","hours":7.0,"registered":4,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Python for Data Science","skill2":"Data Collection, Management, Governance","skill3":"Data and Analytics","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Americas/Mexico City","startDate":"17-Mar-2026","endDate":"20-Mar-2026","vertical":"Global","month":"March","instructor":"Arias Aguirre, Rosemary","sessionAtt":0,"location":"Virtual","days":4.0,"eventNo":"","trainingId":"VILT_MX_Mar_ Americas  | Python Academy - Week 5: Specialization Track_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Halenia"},{"title":"Americas  | Python Academy - Week 6: Concurrency & Performance (expanded with Automation)","deliveryMethod":"Virtual","hours":7.0,"registered":4,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Python for Data Science","skill2":"Data Collection, Management, Governance","skill3":"Data and Analytics","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Planned","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Americas/Mexico City","startDate":"31-Mar-2026","endDate":"03-Apr-2026","vertical":"Global","month":"March","instructor":"Arias Aguirre, Rosemary","sessionAtt":0,"location":"Virtual","days":4.0,"eventNo":"","trainingId":"VILT_MX_Mar_Americas  | Python Academy - Week 6: Concurrency & Performance (expanded with Automation","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Halenia"},{"title":"Americas  | Webinar - MS Copilot","deliveryMethod":"Virtual","hours":2.0,"registered":92,"attended":92,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"AI basics","skill2":"Programming Languages, Frameworks and Tools","skill3":"Application Development and Maintenance","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Webinar","region":"Americas/Mexico City","startDate":"25-Feb-2026","endDate":"25-Feb-2026","vertical":"Global","month":"February","instructor":"Mr. Sandeep Tomar, External -","sessionAtt":92,"location":"Virtual","days":1.0,"eventNo":"","trainingId":"VILT_MX_Feb_ Americas  | Webinar - MS Copilot 25-Feb 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"EXTERNAL - Mr. Sandeep Tomar"},{"title":"ATOP TALOS","deliveryMethod":"Virtual","hours":12.0,"registered":10,"attended":5,"complexity":"LARGE","costINR":0,"costUSD":0,"skill1":"ATOP TALOS","skill2":"Network Connectivity","skill3":"Networking","certification":"No","aweINR":2500.0,"aweUSD":27.27,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Competency","region":"Americas/Mexico City","startDate":"08-Jan-2026","endDate":"13-Jan-2026","vertical":"Global","month":"January","instructor":"Orihuela Reyes, Bladimir","sessionAtt":20,"location":"Americas","days":4.0,"eventNo":"146073_VILT_CMP_ATOP TALOS 2025","trainingId":"VILT_MX_Jan_ATOP Talos 2026_CLS1","mediaType":"DA","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rosemary Arias aguirre"},{"title":"AZ-900 Azure Fundamentals","deliveryMethod":"Virtual","hours":5.0,"registered":44,"attended":44,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Azure cloud platform","skill2":"Cloud Services and Solutions","skill3":"Cloud","certification":"NA","aweINR":5000.0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Americas/Mexico City","startDate":"26-Jan-2026","endDate":"30-Jan-2026","vertical":"Global","month":"January","instructor":"Corvera Castillo, Carlos Enrique","sessionAtt":220,"location":"Americas","days":5.0,"eventNo":"AZ-900_Azure_Fundamentals","trainingId":"VILT_MX_Jan_AZ-900 Azure Fundamentals_Jan 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Carlos"},{"title":"Azure AI Foundry","deliveryMethod":"Virtual","hours":2.0,"registered":60,"attended":60,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Cloud Foundry","skill2":"DevOps and CI/CD","skill3":"Application Development and Maintenance","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Webinar","region":"Americas/Mexico City","startDate":"11-Feb-2026","endDate":"11-Feb-2026","vertical":"GLOBAL","month":"February","instructor":"- External, Suyesh","sessionAtt":60,"location":"Americas","days":1.0,"eventNo":"VILT_MX_Feb_Azure AI Foundry _Feb 2026\\","trainingId":"VILT_MX_Feb_Azure AI Foundry _Feb 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Nubia"},{"title":"Databricks with AI","deliveryMethod":"ILT","hours":4.0,"registered":94,"attended":94,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Databricks","skill2":"AI","skill3":"NA","certification":"NA","aweINR":6000.0,"aweUSD":65.46,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"28-Jan-2026","endDate":"29-Jan-2026","vertical":"Global","month":"January","instructor":"Kumar, Surendra","sessionAtt":188,"location":"India","days":2.0,"eventNo":"ILT_AR_Jan_Databricks with AI Training Jan 2026 Bangalore","trainingId":"ILT_AR_Jan_Databricks with AI Training Jan 2026 Bangalore_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Rakshit"},{"title":"HV Process Training - 22nd Jan 2026","deliveryMethod":"None","hours":0,"registered":15,"attended":1,"complexity":"LARGE","costINR":0,"costUSD":0,"skill1":"Process","skill2":"-","skill3":"-","certification":"NA","aweINR":0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Process","category":"Process","region":"Asia/Sri Lanka","startDate":"22-Jan-2026","endDate":"22-Jan-2026","vertical":"-","month":"January","instructor":"Sarpotdar, Moulshree","sessionAtt":15,"location":"Virtual","days":1.0,"eventNo":"ILT_HV Process Training - 22nd Jan 2026","trainingId":"ILT_HV Process Training - 22nd Jan 2026_CLS","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Hexavarsity - India"},{"title":"Jira Intermediate","deliveryMethod":"Virtual","hours":6.0,"registered":20,"attended":20,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"JIRA","skill2":"Project Management","skill3":"Project Management Competencies","certification":"NA","aweINR":20000.0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Americas/Mexico City","startDate":"25-Feb-2026","endDate":"27-Feb-2026","vertical":"GLOBAL","month":"February","instructor":"Lawrence, Francina Jenifer","sessionAtt":60,"location":"Americas","days":3.0,"eventNo":"VILT_MX_Feb_Jira Intermediate_Feb 2026","trainingId":"VILT_MX_Feb_Jira Intermediate_Feb 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Ariane"},{"title":"MS Fabric","deliveryMethod":"Virtual","hours":10.0,"registered":148,"attended":73,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Ansible","skill2":"","skill3":"","certification":"","aweINR":10000.0,"aweUSD":109.0,"statusA":"","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"02-Feb-2026","endDate":"09-Feb-2026","vertical":"","month":"February","instructor":"Abdul Latif Patel, Khushnoor Sana","sessionAtt":546,"location":"India","days":5.0,"eventNo":"VILT_AR_Feb_MS Fabric 2026","trainingId":"VILT_AR_Feb_MS Fabric 2026_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Hexavarsity - ILT"},{"title":"Phyton Academy - Week 1 \u2013 Core & Advanced Python Essentials","deliveryMethod":"Virtual","hours":8.0,"registered":32,"attended":32,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Python","skill2":"Python Libraries and Frameworks","skill3":"Data and Analytics","certification":"NA","aweINR":8000.0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Americas/Mexico City","startDate":"23-Jan-2026","endDate":"24-Jan-2026","vertical":"Global","month":"January","instructor":"Cruz Maldonado, Carlos","sessionAtt":32,"location":"Americas","days":1.0,"eventNo":"Phyton_Academy - Week 1 \u2013 Core & Advanced Python Essentials","trainingId":"VILT_MX_Jan_Python Academy - Week 1 \u2013 Core & Advanced Python Essentials_Jan 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Halenia"},{"title":"Phyton Academy - Week 2 \u2013 Enterprise Python Foundations","deliveryMethod":"Virtual","hours":7.0,"registered":33,"attended":27,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Python","skill2":"Python Libraries and Frameworks","skill3":"Data and Analytics","certification":"NA","aweINR":8000.0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Americas/Mexico City","startDate":"27-Jan-2026","endDate":"30-Jan-2026","vertical":"Global","month":"January","instructor":"Aguilar Barranca, Halenia","sessionAtt":108,"location":"Americas","days":4.0,"eventNo":"Phyton Academy_Week 2_Enterprise_Python_Foundations","trainingId":"VILT_MX_Jan_Python Academy - Week 2 \u2013 Enterprise Python Foundations","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Halenia"},{"title":"Python Academy - Week 3 \u2013 APIs for AI/LLM Applications","deliveryMethod":"Virtual","hours":8.0,"registered":26,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"IoT Machine Learning Python","skill2":"AI/ML","skill3":"Data Science","certification":"NA","aweINR":8000.0,"aweUSD":0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Americas/Mexico City","startDate":"25-Feb-2026","endDate":"28-Feb-2026","vertical":"GLOBAL","month":"February","instructor":"","sessionAtt":104,"location":"Americas","days":4.0,"eventNo":"VILT_MX_Feb_Python Academy - Week 3 \u2013 APIs for AI/LLM Applications_Feb 2026","trainingId":"VILT_MX_Feb_Python Academy - Week 3 \u2013 APIs for AI/LLM Applications_Feb 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Halenia"},{"title":"Python Language","deliveryMethod":"Virtual","hours":1.15,"registered":39,"attended":39,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Python","skill2":"NA","skill3":"NA","certification":"NA","aweINR":20000.0,"aweUSD":216.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"12-Jan-2026","endDate":"23-Jan-2026","vertical":"NA","month":"January","instructor":"RAFIQ, MOHAMMAD","sessionAtt":117,"location":"Virtual","days":3.0,"eventNo":"VILT_CMP_Jan_Python Language Jan 2026_CLS1","trainingId":"VILT_CMP_Jan_Python Language Jan 2026_CLS1","mediaType":"OPEN BATCH","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Raghuvendra"},{"title":"Python+AI","deliveryMethod":"None","hours":4.0,"registered":56,"attended":34,"complexity":"SMALL","costINR":0,"costUSD":0,"skill1":"Python","skill2":"","skill3":"","certification":"","aweINR":4000.0,"aweUSD":43.63,"statusA":"","status":"Completed","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"17-Feb-2026","endDate":"18-Feb-2026","vertical":"","month":"February","instructor":"RAFIQ, MOHAMMAD","sessionAtt":82,"location":"India","days":2.0,"eventNo":"ILT_AR_Feb_Python with AI Bangalore 2026","trainingId":"ILT_AR_Feb_Python with AI Bangalore 2026_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Hexavarsity - ILT"},{"title":"Risk Management","deliveryMethod":"ILT","hours":6.0,"registered":0,"attended":0,"complexity":"MEDIUM","costINR":0,"costUSD":0,"skill1":"Risk Management","skill2":"NA","skill3":"NA","certification":"NA","aweINR":4000.0,"aweUSD":44.0,"statusA":"Onhold","status":"Approved","trainingType":"Technical","category":"Demand Based","region":"Asia/Sri Lanka","startDate":"21-Jan-2026","endDate":"22-Jan-2026","vertical":"Global","month":"January","instructor":"","sessionAtt":0,"location":"India","days":2.0,"eventNo":"141705_VILT_AR_Risk Management 2025","trainingId":"ILT_AR_Jan_Risk Management 2026_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"External","executedBy":"Rakshit Poojari"},{"title":"Windows - PowerShell","deliveryMethod":"Virtual","hours":3.0,"registered":42,"attended":42,"complexity":"MICRO","costINR":0,"costUSD":0,"skill1":"Windows Powershell","skill2":"NA","skill3":"NA","certification":"NA","aweINR":10000.0,"aweUSD":108.0,"statusA":"Completed","status":"Completed","trainingType":"Technical","category":"Competency","region":"Asia/Sri Lanka","startDate":"19-Jan-2026","endDate":"23-Jan-2026","vertical":"NA","month":"January","instructor":"Ananth, Rentala Balaji","sessionAtt":126,"location":"Virtual","days":3.0,"eventNo":"VILT_CMP_Jan_Windows - PowerShell Jan 2026_CLS1","trainingId":"VILT_CMP_Jan_Windows - PowerShell Jan 2026_CLS1","mediaType":"None","provider":"Hexavarsity ILT","instructorType":"Internal","executedBy":"Raghuvendra"}];
+const ALL = ALL_DATA;
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+const F = { cat:new Set(), month:new Set(), deliv:new Set(), comp:new Set(), region:new Set(['Asia/Sri Lanka']), status:new Set(['Completed']), title:new Set(), skill:null };
+// Note: 'status' filter uses statusA field (col 20), 'region' uses region field
+// Default matches Excel pivot: Training Status=Completed, Region=Asia/Sri Lanka
+let searchQ = '';
+let detailTitle = null;
+
+const CAT_COLORS = {'Demand Based':'#1A56DB','Demand based':'#1A56DB','Competency':'#7C3AED','Webinar':'#0891B2','Process':'#059669','Technical':'#D97706','Support':'#6366F1'};
+const COMP_COLORS = {'MICRO':'#1A56DB','SMALL':'#059669','MEDIUM':'#D97706','LARGE':'#7C3AED'};
+const DELIV_COLORS = {'Virtual':'#0891B2','ILT':'#7C3AED','Live - Instructor Led':'#D97706','VILT Class':'#059669','Video':'#6366F1','None':'#94A3B8'};
+const STATUS_COLORS = {'Completed':'#059669','Planned':'#1A56DB','Approved':'#D97706','Onhold':'#DC2626','On hold':'#DC2626','Scheduled':'#7C3AED','Cancelled':'#94A3B8'};
+const MONTH_ORDER = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const SKILL_PALETTE = ['#1A56DB','#7C3AED','#0891B2','#059669','#D97706','#DC2626','#6366F1','#0891B2','#059669','#4F46E5','#BE185D','#0F766E'];
+
+function norm(cat){ return cat.trim(); }
+
+function getFiltered(){
+  return ALL.filter(d => {
+    if(F.cat.size && !F.cat.has(norm(d.category))) return false;
+    if(F.month.size && !F.month.has(d.month)) return false;
+    if(F.deliv.size && !F.deliv.has(d.deliveryMethod)) return false;
+    if(F.comp.size && !F.comp.has(d.complexity)) return false;
+    if(F.region.size && !F.region.has(d.region)) return false;
+    if(F.status.size && !F.status.has(d.statusA)) return false;
+    if(F.title.size && !F.title.has(d.title)) return false;
+    if(F.skill && ![d.skill1,d.skill2,d.skill3].includes(F.skill)) return false;
+    if(searchQ && !d.title.toLowerCase().includes(searchQ)) return false;
+    return true;
+  });
+}
+
+function sum(arr,k){ return arr.reduce((a,b)=>a+(b[k]||0),0); }
+function grp(arr,k){ const g={}; arr.forEach(d=>{ const v=norm(d[k]||'Unknown'); g[v]=(g[v]||0)+1; }); return g; }
+function grpSum(arr,k,vk){ const g={}; arr.forEach(d=>{ const v=norm(d[k]||'Unknown'); g[v]=(g[v]||0)+(d[vk]||0); }); return g; }
+
+// ═══════════════════════════════════════════
+// RENDER ALL
+// ═══════════════════════════════════════════
+function renderAll(){
+  const data = getFiltered();
+  renderKPIs(data);
+  renderMonthChart(data);
+  renderRegionCards(data);
+  renderCatChart(data);
+  renderCompChart(data);
+  renderDelivChart(data);
+  renderSkillCloud(data);
+  renderStatusChart(data);
+  renderTable(data);
+  renderSidebarFilters();
+  renderActivePills();
+}
+
+// ═══════════════════════════════════════════
+// KPIs
+// ═══════════════════════════════════════════
+function renderKPIs(data){
+  const sessions=data.length, reg=sum(data,'registered'), att=sum(data,'attended'), hrs=sum(data,'hours');
+  const rate=reg>0?Math.round(att/reg*100):0;
+  document.getElementById('kpiGrid').innerHTML =
+    kpi('blue','📅',sessions.toLocaleString(),'Total Sessions','Training programs') +
+    kpi('violet','👥',reg.toLocaleString(),'Registered','Seats taken') +
+    kpi('green','✅',att.toLocaleString(),'Attended','Confirmed') +
+    kpi('teal','⏱',hrs.toFixed(1)+'h','Session Hours','Total delivery hours') +
+    kpi('amber','🎯',rate+'%','Attendance Rate','Att / Registered');
+  document.getElementById('recCount').textContent = data.length;
+}
+function kpi(cls,icon,val,lbl,sub){
+  return `<div class="kpi ${cls}"><div class="kpi-icon">${icon}</div><div class="kpi-val">${val}</div><div class="kpi-lbl">${lbl}</div><div class="kpi-sub">${sub}</div></div>`;
+}
+
+// ═══════════════════════════════════════════
+// MONTH CHART
+// ═══════════════════════════════════════════
+function renderMonthChart(data){
+  const byMonth={};
+  MONTH_ORDER.forEach(m=>byMonth[m]={reg:0,att:0,count:0});
+  data.forEach(d=>{ if(byMonth[d.month]){ byMonth[d.month].reg+=d.registered; byMonth[d.month].att+=d.attended; byMonth[d.month].count++; }});
+  const months=MONTH_ORDER.filter(m=>byMonth[m].count>0);
+  const maxVal=Math.max(...months.map(m=>byMonth[m].reg),1);
+  const H=120;
+  const bars=months.map(m=>{
+    const hReg=Math.round(byMonth[m].reg/maxVal*H);
+    const hAtt=Math.round(byMonth[m].att/maxVal*H);
+    return `<div class="bar-col">
+      <div style="display:flex;align-items:flex-end;gap:2px;height:${H}px;">
+        <div class="bar-fill" style="height:${hReg}px;background:#C7D7FC;width:12px;border-radius:3px 3px 0 0;"><div class="bar-tip">Reg: ${byMonth[m].reg}</div></div>
+        <div class="bar-fill" style="height:${hAtt}px;background:var(--blue);width:12px;border-radius:3px 3px 0 0;"><div class="bar-tip">Att: ${byMonth[m].att}</div></div>
+      </div>
+      <div class="bar-lbl">${m.substring(0,3)}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('monthChart').innerHTML =
+    `<div style="display:flex;gap:1rem;margin-bottom:0.75rem;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:0.3rem;font-size:0.65rem;font-weight:700;color:var(--text2);"><div style="width:12px;height:10px;background:#C7D7FC;border-radius:3px;"></div>Registered</div>
+      <div style="display:flex;align-items:center;gap:0.3rem;font-size:0.65rem;font-weight:700;color:var(--text2);"><div style="width:12px;height:10px;background:var(--blue);border-radius:3px;"></div>Attended</div>
+    </div>
+    <div class="bar-wrap" style="height:${H}px;">${bars}</div>`;
+  document.getElementById('monthBadge').textContent = months.join(', ');
+}
+
+// ═══════════════════════════════════════════
+// REGION
+// ═══════════════════════════════════════════
+function renderRegionCards(data){
+  const locs={};
+  data.forEach(d=>{ const r=d.region||'Unknown'; if(!locs[r]) locs[r]={count:0,reg:0,att:0,hrs:0}; locs[r].count++; locs[r].reg+=d.registered; locs[r].att+=d.attended; locs[r].hrs+=d.hours; });
+  const entries=Object.entries(locs);
+  document.getElementById('regionCards').innerHTML = entries.map(([name,v])=>{
+    const cls=name.toLowerCase().includes('asia')?'india':'americas';
+    const flag=name.toLowerCase().includes('asia')?'🌏':'🌎';
+    const rate=v.reg>0?Math.round(v.att/v.reg*100):0;
+    return `<div class="rc ${cls}"><div class="rc-flag">${flag}</div><div class="rc-name">${name}</div>
+      <div class="rc-row"><span class="rc-key">Sessions</span><span class="rc-val">${v.count}</span></div>
+      <div class="rc-row"><span class="rc-key">Registered</span><span class="rc-val">${v.reg.toLocaleString()}</span></div>
+      <div class="rc-row"><span class="rc-key">Attended</span><span class="rc-val">${v.att.toLocaleString()}</span></div>
+      <div class="rc-row"><span class="rc-key">Hours</span><span class="rc-val">${v.hrs.toFixed(1)}h</span></div>
+      <div class="rc-row"><span class="rc-key">Att. Rate</span><span class="rc-val" style="color:${rate>=80?'var(--green)':rate>=60?'var(--amber)':'var(--red)'}">${rate}%</span></div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+// CATEGORY CHART
+// ═══════════════════════════════════════════
+function renderCatChart(data){
+  const g={}; data.forEach(d=>{ const c=norm(d.category); if(!g[c]) g[c]={att:0,reg:0}; g[c].att+=d.attended; g[c].reg+=d.registered; });
+  const sorted=Object.entries(g).sort((a,b)=>b[1].att-a[1].att);
+  const max=Math.max(...sorted.map(e=>e[1].att),1);
+  document.getElementById('catChart').innerHTML='<div class="hb-wrap">'+sorted.map(([cat,v])=>{
+    const c=CAT_COLORS[cat]||'#1A56DB';
+    return `<div class="hb-row"><div class="hb-lbl hb-lbl-lw" style="color:${c};font-size:0.65rem;">${cat}</div>
+      <div class="hb-track"><div class="hb-fill" style="width:${Math.round(v.att/max*100)}%;background:${c};"></div></div>
+      <div class="hb-val">${v.att.toLocaleString()}</div></div>`;
+  }).join('')+'</div>';
+}
+
+// ═══════════════════════════════════════════
+// COMPLEXITY CHART
+// ═══════════════════════════════════════════
+function renderCompChart(data){
+  const g=grp(data,'complexity');
+  const total=Object.values(g).reduce((a,b)=>a+b,0)||1;
+  const order=['LARGE','MEDIUM','SMALL','MICRO'];
+  document.getElementById('compChart').innerHTML='<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;margin-top:0.5rem;">'+
+    order.filter(c=>g[c]).map(c=>{
+      const pct=Math.round((g[c]||0)/total*100);
+      return `<div style="background:${COMP_COLORS[c]}18;border:1.5px solid ${COMP_COLORS[c]}44;border-radius:10px;padding:0.75rem;text-align:center;">
+        <div style="font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;color:${COMP_COLORS[c]}">${g[c]||0}</div>
+        <div style="font-size:0.62rem;font-weight:700;color:${COMP_COLORS[c]};margin-top:2px;">${c}</div>
+        <div style="font-size:0.58rem;color:var(--text3);margin-top:2px;">${pct}%</div>
+      </div>`;
+    }).join('')+'</div>'+
+    '<div class="hb-wrap" style="margin-top:0.75rem;">'+
+    order.filter(c=>g[c]).map(c=>`<div class="hb-row">
+      <div class="hb-lbl" style="color:${COMP_COLORS[c]};width:55px;">${c}</div>
+      <div class="hb-track"><div class="hb-fill" style="width:${Math.round((g[c]||0)/total*100)}%;background:${COMP_COLORS[c]};"></div></div>
+      <div class="hb-val">${Math.round((g[c]||0)/total*100)}%</div></div>`).join('')+'</div>';
+}
+
+// ═══════════════════════════════════════════
+// DELIVERY CHART
+// ═══════════════════════════════════════════
+function renderDelivChart(data){
+  const g=grp(data,'deliveryMethod');
+  const total=Object.values(g).reduce((a,b)=>a+b,0)||1;
+  const sorted=Object.entries(g).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('delivChart').innerHTML='<div class="hb-wrap" style="margin-top:0.5rem;">'+sorted.map(([d,v])=>{
+    const c=DELIV_COLORS[d]||'#94A3B8';
+    const pct=Math.round(v/total*100);
+    return `<div class="hb-row"><div class="hb-lbl hb-lbl-lw" style="color:${c};font-size:0.65rem;">${d}</div>
+      <div class="hb-track"><div class="hb-fill" style="width:${pct}%;background:${c};"></div></div>
+      <div class="hb-val">${pct}%</div></div>`;
+  }).join('')+'</div>';
+}
+
+// ═══════════════════════════════════════════
+// SKILLS CLOUD
+// ═══════════════════════════════════════════
+function renderSkillCloud(data){
+  const skillCount={};
+  data.forEach(d=>[d.skill1,d.skill2,d.skill3].filter(Boolean).forEach(s=>skillCount[s]=(skillCount[s]||0)+1));
+  const sorted=Object.entries(skillCount).sort((a,b)=>b[1]-a[1]).slice(0,18);
+  const max=sorted[0]?.[1]||1;
+  document.getElementById('skillCloud').innerHTML=sorted.map(([skill,count],i)=>{
+    const c=SKILL_PALETTE[i%SKILL_PALETTE.length];
+    const isActive=F.skill===skill;
+    const sz=0.65+count/max*0.2;
+    return `<div class="skill-pill ${isActive?'sp-active':''}" style="background:${c}18;color:${c};border-color:${isActive?c:'transparent'};font-size:${sz}rem;" onclick="toggleSkill('${skill}')">${skill} <span style="opacity:0.6;font-size:0.6em;">${count}</span></div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+// STATUS CHART
+// ═══════════════════════════════════════════
+function renderStatusChart(data){
+  const g=grp(data,'status');
+  const total=Object.values(g).reduce((a,b)=>a+b,0)||1;
+  const sorted=Object.entries(g).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('statusChart').innerHTML=
+    '<div style="display:flex;gap:0.75rem;margin-bottom:0.85rem;flex-wrap:wrap;">'+
+    sorted.map(([s,v])=>{
+      const c=STATUS_COLORS[s]||'#94A3B8';
+      return `<div style="background:${c}18;border:1px solid ${c}44;border-radius:10px;padding:0.65rem 1rem;text-align:center;flex:1;">
+        <div style="font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;color:${c}">${v}</div>
+        <div style="font-size:0.62rem;font-weight:700;color:${c}">${s}</div>
+        <div style="font-size:0.58rem;color:var(--text3)">${Math.round(v/total*100)}%</div></div>`;
+    }).join('')+'</div>'+
+    '<div class="hb-wrap">'+sorted.map(([s,v])=>{
+      const c=STATUS_COLORS[s]||'#94A3B8';
+      return `<div class="hb-row"><div class="hb-lbl hb-lbl-lw" style="color:${c}">${s}</div>
+        <div class="hb-track"><div class="hb-fill" style="width:${Math.round(v/total*100)}%;background:${c};"></div></div>
+        <div class="hb-val">${Math.round(v/total*100)}%</div></div>`;
+    }).join('')+'</div>';
+}
+
+// ═══════════════════════════════════════════
+// TABLE
+// ═══════════════════════════════════════════
+let tableData=[];
+function renderTable(data){
+  tableData=data;
+  document.getElementById('tblBadge').textContent=data.length+' records';
+  document.getElementById('tblCount').textContent=data.length+' of '+ALL.length+' records';
+  buildTable(data);
+}
+function buildTable(data){
+  const rows=data.map((d,i)=>{
+    const rate=d.registered>0?Math.round(d.attended/d.registered*100):0;
+    const rc=rate>=80?'var(--green)':rate>=60?'var(--amber)':'var(--red)';
+    const sc=d.status==='Completed'?'b-green':'b-amber';
+    const cc=COMP_COLORS[d.complexity]||'#94A3B8';
+    const safe=encodeURIComponent(d.title);
+    return `<tr onclick="showDetail('${safe}')" style="cursor:pointer;">
+      <td style="font-weight:700;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)" title="${d.title}">${d.title}</td>
+      <td><span class="badge b-blue" style="background:${CAT_COLORS[norm(d.category)]||'var(--blue)'}18;color:${CAT_COLORS[norm(d.category)]||'var(--blue)'};">${norm(d.category)}</span></td>
+      <td>${d.month}</td>
+      <td><span class="badge" style="background:${DELIV_COLORS[d.deliveryMethod]||'#eee'}18;color:${DELIV_COLORS[d.deliveryMethod]||'#666'}">${d.deliveryMethod}</span></td>
+      <td><span class="badge" style="background:${cc}18;color:${cc}">${d.complexity}</span></td>
+      <td style="color:var(--violet);font-weight:700">${d.registered}</td>
+      <td style="color:var(--green);font-weight:700">${d.attended}</td>
+      <td style="font-weight:600;color:var(--teal)">${d.hours}h</td>
+      <td><span style="font-weight:700;color:${rc}">${rate}%</span></td>
+      <td><span class="badge ${sc}">${d.status}</span></td>
+      <td style="font-size:0.7rem;color:var(--text2)">${[d.skill1,d.skill2,d.skill3].filter(Boolean).join(', ')}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('mainTable').innerHTML=
+    `<thead><tr><th>Training Title</th><th>Category</th><th>Month</th><th>Delivery</th><th>Complexity</th><th>Registered</th><th>Attended</th><th>Hours</th><th>Att.%</th><th>Status</th><th>Skills</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="11" style="text-align:center;padding:2rem;color:var(--text3);">No records match current filters</td></tr>'}</tbody>`;
+}
+function searchTable(q){ searchQ=q.toLowerCase(); renderAll(); }
+
+// ═══════════════════════════════════════════
+// DETAIL PANEL
+// ═══════════════════════════════════════════
+function showDetail(encodedTitle){
+  const title=decodeURIComponent(encodedTitle);
+  const rows=ALL.filter(d=>d.title===title);
+  if(!rows.length) return;
+  const r0=rows[0];
+  detailTitle=title;
+  document.getElementById('dpTitle').textContent=title;
+  // Tags
+  const tagEl=document.getElementById('dpTags');
+  tagEl.innerHTML='';
+  [norm(r0.category),r0.trainingType,r0.deliveryMethod,r0.complexity,r0.region,r0.month].filter(Boolean).forEach(t=>{
+    const span=document.createElement('span');
+    span.className='dp-tag'; span.textContent=t;
+    tagEl.appendChild(span);
+  });
+  // KPI strip
+  const reg=sum(rows,'registered'),att=sum(rows,'attended'),hrs=sum(rows,'hours');
+  const rate=reg>0?Math.round(att/reg*100):0;
+  const rc=rate>=80?'#4ADE80':rate>=60?'#FCD34D':'#F87171';
+  document.getElementById('dpStrip').innerHTML=
+    dpCell(rows.length,'Sessions')+dpCell(reg.toLocaleString(),'Registered')+dpCell(att.toLocaleString(),'Attended')+dpCell(hrs.toFixed(1)+'h','Hours')+
+    `<div class="dp-kpi-cell"><div class="dp-kpi-num" style="color:${rc}">${rate}%</div><div class="dp-kpi-lbl">Att. Rate</div></div>`;
+  // Info grid
+  document.getElementById('dpInfo').innerHTML=[
+    ['Category',norm(r0.category)],['Training Type',r0.trainingType],['Delivery Method',r0.deliveryMethod],
+    ['Complexity',r0.complexity],['Region',r0.region],['Provider',r0.provider],
+    ['Skills',[r0.skill1,r0.skill2,r0.skill3].filter(Boolean).join(', ')||'—'],
+    ['Certification',r0.certification||'—'],['Status',r0.status],
+  ].map(([k,v])=>`<div class="dp-info-cell"><div class="dp-info-key">${k}</div><div class="dp-info-val">${v||'—'}</div></div>`).join('');
+  // Table (all sessions for this title)
+  const tblRows=rows.map((r,i)=>{
+    const rt=r.registered>0?Math.round(r.attended/r.registered*100):0;
+    const rrc=rt>=80?'var(--green)':rt>=60?'var(--amber)':'var(--red)';
+    return `<tr><td>${i+1}</td><td style="font-size:0.72rem">${r.eventNo||r.trainingId||'—'}</td><td>${r.month}</td>
+      <td><span class="badge b-teal">${r.deliveryMethod}</span></td><td>${r.region}</td>
+      <td style="color:var(--violet);font-weight:700">${r.registered}</td>
+      <td style="color:var(--green);font-weight:700">${r.attended}</td>
+      <td>${r.hours}h</td>
+      <td style="font-weight:700;color:${rrc}">${rt}%</td>
+      <td><span class="badge ${r.status==='Completed'?'b-green':'b-amber'}">${r.status}</span></td></tr>`;
+  }).join('');
+  document.getElementById('dpTable').innerHTML=
+    `<thead><tr><th>#</th><th>Event/ID</th><th>Month</th><th>Delivery</th><th>Region</th><th>Registered</th><th>Attended</th><th>Hours</th><th>Att.%</th><th>Status</th></tr></thead>
+    <tbody>${tblRows}</tbody>`;
+  document.getElementById('detailPanel').classList.add('visible');
+  setTimeout(()=>document.getElementById('detailPanel').scrollIntoView({behavior:'smooth',block:'nearest'}),50);
+}
+function dpCell(val,lbl){ return `<div class="dp-kpi-cell"><div class="dp-kpi-num">${val}</div><div class="dp-kpi-lbl">${lbl}</div></div>`; }
+function closeDetail(){ document.getElementById('detailPanel').classList.remove('visible'); detailTitle=null; }
+
+// ═══════════════════════════════════════════
+// SIDEBAR FILTERS
+// ═══════════════════════════════════════════
+function buildFilterChips(containerId, filterKey, field, colors){
+  const el=document.getElementById(containerId);
+  if(!el) return;
+  const counts={}; ALL.forEach(d=>{ const v=norm(d[field]||'Unknown'); counts[v]=(counts[v]||0)+1; });
+  el.innerHTML='';
+  Object.entries(counts).sort((a,b)=>b[1]-a[1]).forEach(([val,count])=>{
+    const div=document.createElement('div');
+    const isActive=F[filterKey].has(val);
+    div.className='fc'+(isActive?' active':'');
+    const c=(colors&&colors[val])||'#1A56DB';
+    div.innerHTML=`<span class="fc-dot" style="background:${c}"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">${val}</span><span class="fc-count">${count}</span>`;
+    div.addEventListener('click',()=>toggleFilter(filterKey,val));
+    el.appendChild(div);
+  });
+}
+function renderSidebarFilters(){
+  buildFilterChips('catFilters','cat','category',CAT_COLORS);
+  buildFilterChips('monthFilters','month','month',{January:'#1A56DB',February:'#7C3AED',March:'#0891B2'});
+  buildFilterChips('delivFilters','deliv','deliveryMethod',DELIV_COLORS);
+  buildFilterChips('compFilters','comp','complexity',COMP_COLORS);
+  buildFilterChips('regionFilters','region','region',{'Asia/Sri Lanka':'#1A56DB','Americas/Mexico City':'#059669'});
+  buildFilterChips('statusFilters','status','statusA',STATUS_COLORS);
+  buildTitleList(document.getElementById('titleSearch')?.value||'');
+}
+function buildTitleList(q=''){
+  const el=document.getElementById('titleFilters'); if(!el) return;
+  const titles=[...new Set(ALL.map(d=>d.title).filter(t=>!q||t.toLowerCase().includes(q.toLowerCase())))].sort().slice(0,60);
+  el.innerHTML='';
+  titles.forEach(t=>{
+    const div=document.createElement('div');
+    const isActive=F.title.has(t);
+    div.className='fc'+(isActive?' active':'');
+    div.style.cssText='font-size:0.7rem;';
+    div.innerHTML=`<span class="fc-dot" style="background:${isActive?'var(--blue)':'var(--text4)'}"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;" title="${t}">${t}</span>`;
+    div.addEventListener('click',()=>{ toggleFilter('title',t); if(isActive) closeDetail(); else showDetail(encodeURIComponent(t)); });
+    el.appendChild(div);
+  });
+  if(titles.length===60) el.innerHTML+=`<div style="font-size:0.62rem;color:var(--text3);padding:0.35rem 0.65rem;">Type to narrow — ${[...new Set(ALL.map(d=>d.title))].length} total</div>`;
+}
+function toggleFilter(key,val){
+  if(F[key].has(val)) F[key].delete(val); else F[key].add(val);
+  renderAll();
+}
+function toggleSkill(skill){ F.skill=F.skill===skill?null:skill; closeDetail(); renderAll(); }
+function clearAll(){ Object.keys(F).forEach(k=>F[k] instanceof Set?F[k].clear():F[k]=null); document.getElementById('titleSearch').value=''; closeDetail(); renderAll(); }
+
+// ═══════════════════════════════════════════
+// ACTIVE PILLS
+// ═══════════════════════════════════════════
+function renderActivePills(){
+  const pills=[];
+  const lMap={cat:'Category',month:'Month',deliv:'Delivery',comp:'Complexity',region:'Region',status:'Status',title:'Training'};
+  Object.entries(F).forEach(([k,v])=>{
+    if(v instanceof Set) v.forEach(val=>pills.push({k,val,lbl:lMap[k]||k}));
+    else if(v) pills.push({k,val:v,lbl:'Skill'});
+  });
+  const bar=document.getElementById('afBar');
+  if(!pills.length){ bar.style.display='none'; return; }
+  bar.style.display='flex';
+  document.getElementById('afPills').innerHTML=pills.map(p=>`
+    <div class="af-pill" onclick="removePill('${p.k}','${encodeURIComponent(p.val)}')">
+      <span style="font-size:0.58em;font-weight:800;text-transform:uppercase;opacity:0.7">${p.lbl}:</span>
+      ${p.val.length>20?p.val.substring(0,20)+'…':p.val}
+      <span style="opacity:0.6;font-size:0.75em">✕</span>
+    </div>`).join('');
+}
+function removePill(k,encVal){
+  const val=decodeURIComponent(encVal);
+  if(k==='skill') F.skill=null;
+  else if(F[k] instanceof Set) F[k].delete(val);
+  renderAll();
+}
+
+// ═══════════════════════════════════════════
+// EXPORTS
+// ═══════════════════════════════════════════
+function exportExcel(){
+  const data=getFiltered();
+  if(!data.length){ showToast('⚠️ No data to export',true); return; }
+  const ws=XLSX.utils.json_to_sheet(data.map((d,i)=>({
+    '#':i+1,'Training Title':d.title,'Category':norm(d.category),'Month':d.month,
+    'Delivery Method':d.deliveryMethod,'Complexity':d.complexity,'Region':d.region,
+    'Registered':d.registered,'Attended':d.attended,'Session Hours':d.hours,
+    'Attendance Rate':d.registered>0?Math.round(d.attended/d.registered*100)+'%':'0%',
+    'Status':d.status,'Training Type':d.trainingType,'Skill 1':d.skill1,
+    'Skill 2':d.skill2,'Skill 3':d.skill3,'Certification':d.certification,
+    'Provider':d.provider,'Cost INR':d.costINR,'Cost USD':d.costUSD,
+  })));
+  ws['!cols']=[{wch:40},{wch:16},{wch:10},{wch:18},{wch:12},{wch:12},{wch:18},{wch:10},{wch:10},{wch:10},{wch:14},{wch:12},{wch:14},{wch:16},{wch:16},{wch:16},{wch:16},{wch:18},{wch:12},{wch:12}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Training Data');
+  // Summary sheet
+  const reg=sum(data,'registered'),att=sum(data,'attended'),hrs=sum(data,'hours');
+  const sumWs=XLSX.utils.json_to_sheet([
+    {Metric:'Total Sessions',Value:data.length},{Metric:'Total Registered',Value:reg},
+    {Metric:'Total Attended',Value:att},{Metric:'Total Hours',Value:hrs.toFixed(1)},
+    {Metric:'Attendance Rate',Value:reg>0?Math.round(att/reg*100)+'%':'0%'},
+    {Metric:'Exported On',Value:new Date().toLocaleString('en-IN')},
+  ]);
+  XLSX.utils.book_append_sheet(wb,sumWs,'Summary');
+  XLSX.writeFile(wb,'Hexaware_Training_2026_'+new Date().toISOString().slice(0,10)+'.xlsx');
+  showToast('📊 Excel exported — '+data.length+' records');
+}
+
+function exportDetailExcel(){
+  if(!detailTitle){ showToast('⚠️ No training selected',true); return; }
+  const rows=ALL.filter(d=>d.title===detailTitle);
+  const ws=XLSX.utils.json_to_sheet(rows.map((d,i)=>({
+    '#':i+1,'Training Title':d.title,'Event No':d.eventNo,'Training ID':d.trainingId,
+    'Category':norm(d.category),'Month':d.month,'Delivery':d.deliveryMethod,
+    'Complexity':d.complexity,'Region':d.region,'Registered':d.registered,
+    'Attended':d.attended,'Hours':d.hours,'Status':d.status,
+    'Skills':[d.skill1,d.skill2,d.skill3].filter(Boolean).join(', '),
+    'Certification':d.certification,'Cost INR':d.costINR,
+  })));
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Detail');
+  const safe=detailTitle.replace(/[^a-z0-9]/gi,'_').substring(0,30);
+  XLSX.writeFile(wb,safe+'_Detail.xlsx');
+  showToast('📊 Excel exported for: '+detailTitle.substring(0,30));
+}
+
+function exportDetailPDF(){
+  if(!detailTitle){ showToast('⚠️ No training selected',true); return; }
+  const rows=ALL.filter(d=>d.title===detailTitle);
+  const reg=sum(rows,'registered'),att=sum(rows,'attended'),hrs=sum(rows,'hours');
+  const rate=reg>0?Math.round(att/reg*100):0;
+  const rc=rate>=80?'#059669':rate>=60?'#D97706':'#DC2626';
+  const r0=rows[0];
+  const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><title>${detailTitle}</title>
+  <style>@page{size:A4 landscape;margin:1cm;}body{font-family:Arial,sans-serif;color:#0F172A;font-size:11px;}
+  .hdr{background:linear-gradient(135deg,#1A56DB,#6366F1);color:#fff;padding:1rem 1.5rem;border-radius:8px;margin-bottom:1rem;}
+  .hdr h1{font-size:14px;font-weight:800;margin-bottom:4px;}.hdr p{font-size:10px;opacity:0.8;}
+  .kpis{display:flex;gap:0.75rem;margin-bottom:1rem;}.kpi{flex:1;background:#F0F5FF;border-radius:8px;padding:0.6rem;text-align:center;}
+  .kv{font-size:14px;font-weight:800;color:#1A56DB;}.kl{font-size:8px;color:#475569;font-weight:700;margin-top:2px;}
+  table{width:100%;border-collapse:collapse;font-size:9.5px;}
+  th{background:#1A56DB;color:#fff;padding:5px 7px;text-align:left;}
+  td{padding:5px 7px;border-bottom:1px solid #E2E8F8;}tr:nth-child(even) td{background:#F8FAFF;}
+  .footer{margin-top:0.75rem;font-size:9px;color:#94A3B8;text-align:right;}
+  </style></head><body>
+  <div class="hdr"><h1>${detailTitle}</h1>
+  <p>${norm(r0.category)} · ${r0.trainingType} · ${r0.deliveryMethod} · ${r0.complexity} · ${r0.region}</p></div>
+  <div class="kpis">
+    <div class="kpi"><div class="kv">${rows.length}</div><div class="kl">SESSIONS</div></div>
+    <div class="kpi"><div class="kv">${reg}</div><div class="kl">REGISTERED</div></div>
+    <div class="kpi"><div class="kv" style="color:#059669">${att}</div><div class="kl">ATTENDED</div></div>
+    <div class="kpi"><div class="kv" style="color:#0891B2">${hrs.toFixed(1)}h</div><div class="kl">HOURS</div></div>
+    <div class="kpi"><div class="kv" style="color:${rc}">${rate}%</div><div class="kl">ATT. RATE</div></div>
+  </div>
+  <table><thead><tr><th>#</th><th>Event/ID</th><th>Month</th><th>Delivery</th><th>Region</th><th>Registered</th><th>Attended</th><th>Hours</th><th>Att.%</th><th>Status</th></tr></thead>
+  <tbody>${rows.map((r,i)=>{
+    const rt=r.registered>0?Math.round(r.attended/r.registered*100):0;
+    return `<tr><td>${i+1}</td><td>${r.eventNo||r.trainingId||'—'}</td><td>${r.month}</td><td>${r.deliveryMethod}</td><td>${r.region}</td>
+    <td><b>${r.registered}</b></td><td><b style="color:#059669">${r.attended}</b></td><td>${r.hours}h</td>
+    <td><b style="color:${rt>=80?'#059669':rt>=60?'#D97706':'#DC2626'}">${rt}%</b></td><td>${r.status}</td></tr>`;
+  }).join('')}</tbody></table>
+  <div class="footer">Hexaware Training Dashboard 2026 · Exported: ${new Date().toLocaleString('en-IN')}</div>
+  </body></html>`);
+  w.document.close(); setTimeout(()=>w.print(),500);
+  showToast('📄 PDF ready for: '+detailTitle.substring(0,30));
+}
+
+function exportPDFTable(){
+  const data=getFiltered();
+  if(!data.length){ showToast('⚠️ No data',true); return; }
+  const reg=sum(data,'registered'),att=sum(data,'attended'),hrs=sum(data,'hours');
+  const rate=reg>0?Math.round(att/reg*100):0;
+  const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><title>Training Report 2026</title>
+  <style>@page{size:A4 landscape;margin:1cm;}body{font-family:Arial,sans-serif;color:#0F172A;font-size:10px;}
+  .hdr{background:linear-gradient(135deg,#1A56DB,#6366F1);color:#fff;padding:1rem 1.5rem;border-radius:8px;margin-bottom:1rem;display:flex;align-items:flex-start;justify-content:space-between;}
+  .hdr h1{font-size:15px;font-weight:800;margin-bottom:3px;}.hdr p{font-size:10px;opacity:0.8;}
+  .kpis{display:flex;gap:0.75rem;margin-bottom:1rem;}
+  .kpi{flex:1;background:#F0F5FF;border-radius:8px;padding:0.6rem;text-align:center;}
+  .kv{font-size:13px;font-weight:800;color:#1A56DB;}.kl{font-size:8px;color:#475569;font-weight:700;margin-top:2px;}
+  table{width:100%;border-collapse:collapse;font-size:9px;}
+  th{background:#1A56DB;color:#fff;padding:5px 6px;text-align:left;font-size:8px;}
+  td{padding:4px 6px;border-bottom:1px solid #E2E8F8;}tr:nth-child(even) td{background:#F8FAFF;}
+  </style></head><body>
+  <div class="hdr"><div><h1>Hexaware Training Report 2026</h1><p>${data.length} sessions · Generated: ${new Date().toLocaleString('en-IN')}</p></div>
+  <div style="display:flex;gap:1rem;">
+    <div style="text-align:center"><div style="font-size:14px;font-weight:800">${data.length}</div><div style="font-size:8px;opacity:0.7">SESSIONS</div></div>
+    <div style="text-align:center"><div style="font-size:14px;font-weight:800">${reg}</div><div style="font-size:8px;opacity:0.7">REGISTERED</div></div>
+    <div style="text-align:center"><div style="font-size:14px;font-weight:800">${att}</div><div style="font-size:8px;opacity:0.7">ATTENDED</div></div>
+    <div style="text-align:center"><div style="font-size:14px;font-weight:800">${rate}%</div><div style="font-size:8px;opacity:0.7">ATT. RATE</div></div>
+  </div></div>
+  <table><thead><tr><th>#</th><th>Training Title</th><th>Category</th><th>Month</th><th>Delivery</th><th>Complexity</th><th>Region</th><th>Registered</th><th>Attended</th><th>Hours</th><th>Att.%</th><th>Status</th></tr></thead>
+  <tbody>${data.map((d,i)=>{
+    const rt=d.registered>0?Math.round(d.attended/d.registered*100):0;
+    return `<tr><td>${i+1}</td><td style="max-width:130px;overflow:hidden">${d.title}</td><td>${norm(d.category)}</td><td>${d.month}</td><td>${d.deliveryMethod}</td><td>${d.complexity}</td><td>${d.region}</td>
+    <td><b>${d.registered}</b></td><td><b style="color:#059669">${d.attended}</b></td><td>${d.hours}h</td>
+    <td><b style="color:${rt>=80?'#059669':rt>=60?'#D97706':'#DC2626'}">${rt}%</b></td>
+    <td style="color:${d.status==='Completed'?'#059669':'#D97706'};font-weight:700">${d.status}</td></tr>`;
+  }).join('')}</tbody></table></body></html>`);
+  w.document.close(); setTimeout(()=>w.print(),500);
+  showToast('📄 PDF ready');
+}
+
+// ═══════════════════════════════════════════
+// PDF MODAL
+// ═══════════════════════════════════════════
+function openPDF(){ document.getElementById('pdfOverlay').classList.add('open'); }
+function closePDF(){ document.getElementById('pdfOverlay').classList.remove('open'); }
+function doPrint(){
+  closePDF();
+  const orient=document.querySelector('input[name="orient"]:checked').value;
+  let s=document.getElementById('printOrStyle');
+  if(!s){ s=document.createElement('style'); s.id='printOrStyle'; document.head.appendChild(s); }
+  s.textContent=`@page{size:A4 ${orient};margin:1cm;}`;
+  const header=document.createElement('div');
+  header.id='printHdr';
+  header.style.cssText='padding:0.75rem;border-bottom:2px solid #1A56DB;margin-bottom:1rem;';
+  header.innerHTML=`<div style="font-family:Arial;font-size:14px;font-weight:800;color:#1A56DB;">Hexaware Training Dashboard 2026</div>
+    <div style="font-size:11px;color:#475569;margin-top:2px;">Exported: ${new Date().toLocaleString('en-IN')}</div>`;
+  document.body.prepend(header);
+  window.print();
+  setTimeout(()=>{ document.getElementById('printHdr')?.remove(); },1000);
+}
+
+// ═══════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════
+function showToast(msg,warn=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.style.borderColor=warn?'#FDE68A':'#A7F3D0';
+  t.style.color=warn?'#D97706':'#059669';
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3500);
+}
+
+// ═══════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════
+document.getElementById('liveDate').textContent=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+renderAll();
+</script>
+</body>
+</html>
